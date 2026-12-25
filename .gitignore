@@ -1,0 +1,45 @@
+# Python virtual environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Raw data caches, model checkpoints, and large artefacts
+data/raw/
+data/cache/
+checkpoints/
+outputs/checkpoints/
+outputs/raw/
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.ckpt
+*.npz
+
+# Local secrets and environment files
+.env
+.env.*
+*.pem
+*.key
+
+# Editor and OS files
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+.ipynb_checkpoints/
+
+# Local licences notice from literature tools
+.licenses/
+
+# Keep small committed experiment artefacts visible
+!outputs/summaries/.gitkeep
+!outputs/plots/.gitkeep
