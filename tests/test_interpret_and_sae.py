@@ -12,6 +12,7 @@ from spm.corpus import generate_corpus
 from spm.interpret import (
     HookedMiniGPT,
     captum_anchor_attributions,
+    causal_activation_patching,
     compute_provenance_chain,
     export_attention_html,
 )
@@ -65,6 +66,15 @@ def test_hooked_minigpt_matches_base_and_caches(tmp_path: Path) -> None:
     assert len(attr.mean_abs_by_position) == 32
     assert attr.mean_abs_anchor_attr >= 0.0
 
+    patches = causal_activation_patching(
+        base,
+        corpus.probe_marked_ids[:4],
+        corpus.probe_unmarked_ids[:4],
+        upstream_anchor_positions=(1, 10),
+        target_pos=21,
+    )
+    assert len(patches) == m_cfg.n_layers
+
     html_path = export_attention_html(
         base,
         corpus.vocab,
@@ -107,4 +117,7 @@ def test_sae_training_and_superposition_report() -> None:
     assert rep.snr_raw > 0.5
     assert rep.erasure_ratio >= 0.0
     assert 0.0 <= rep.contamination_rate <= 1.0
+    assert 0.0 <= rep.contamination_t10 <= 1.0
+    assert 0.0 <= rep.contamination_t50 <= 1.0
+    assert 0.0 <= rep.dead_latent_fraction <= 1.0
     assert rep.max_abs_cos_semantic < 0.6

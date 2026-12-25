@@ -62,6 +62,8 @@ class MarkerConfig:
     shift_delta: float = 0.0
     target_token_edits: int | None = None
     anchor_words: tuple[str, ...] = ("eigenvalue", "glacier", "ribosome")
+    randomise_positions: bool = False
+    n_redundant_copies: int = 1
     seed: int = 0
 
     def __post_init__(self) -> None:
@@ -77,6 +79,8 @@ class MarkerConfig:
             raise ValueError("anchor_words must contain at least 2 distinct words")
         if len(set(self.anchor_words)) != len(self.anchor_words):
             raise ValueError("anchor_words must be unique")
+        if self.n_redundant_copies < 1 or self.n_redundant_copies > 3:
+            raise ValueError(f"n_redundant_copies must be in [1, 3], got {self.n_redundant_copies}")
         if self.marker_type == MarkerType.CLEAN and self.density != 0.0:
             raise ValueError("clean marker requires density == 0.0")
         if self.marker_type == MarkerType.HIGH_DENSITY_POSITIVE and self.density < 0.1:

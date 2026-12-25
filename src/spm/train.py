@@ -210,3 +210,108 @@ def train_minigpt(
         param_count=model.parameter_count(),
         git_commit=_get_git_commit(),
     )
+
+
+def clone_minigpt(model: MiniGPT) -> MiniGPT:
+    """Return an independent CPU/device copy of a MiniGPT model."""
+    copy_model = MiniGPT(model.config).to(next(model.parameters()).device)
+    copy_model.load_state_dict({k: v.detach().clone() for k, v in model.state_dict().items()})
+    copy_model.eval()
+    return copy_model
+
+
+def finetune_overwrite(
+    model: MiniGPT,
+    clean_train_ids: np.ndarray[tuple[int, int], np.dtype[np.int64]],
+    steps: int = 80,
+    batch_size: int = 32,
+    learning_rate: float = 3e-4,
+    weight_decay: float = 0.01,
+    seed: int = 123,
+    device: str = "cpu",
+) -> MiniGPT:
+    """Fine-tune a copy of model on clean data to test Section 7.4 post-training overwrite."""
+    torch.manual_seed(seed)
+    rng = np.random.default_rng(seed)
+    ft_model = clone_minigpt(model).to(device)
+    ft_model.train()
+    optimiser = torch.optim.AdamW(
+        ft_model.parameters(),
+        lr=learning_rate,
+        weight_decay=weight_decay,
+    )
+    tensor = torch.from_numpy(clean_train_ids).to(dtype=torch.long, device=device)
+    n = tensor.size(0)
+    for _ in range(steps):
+        idx = rng.integers(0, n, size=min(batch_size, n))
+        batch = tensor[torch.from_numpy(idx).to(device=device)]
+        optimiser.zero_grad(set_to_none=True)
+        loss = next_token_loss(ft_model, batch)
+        loss.backward()  # type: ignore[no-untyped-call]
+        torch.nn.utils.clip_grad_norm_(ft_model.parameters(), 1.0)
+        optimiser.step()
+    ft_model.eval()
+    return ft_model
+
+
+def train_with_snapshots(
+    model_cfg: ModelConfig,
+    train_cfg: TrainConfig,
+    corpus: GeneratedCorpus,
+    snapshot_steps: tuple[int, ...],
+) -> tuple[TrainResult, dict[int, MiniGPT]]:
+    """Train MiniGPT and capture cloned model snapshots at requested step indices."""
+    _set_seed(train_cfg.seed, train_cfg.deterministic)
+    device = torch.device(train_cfg.device)
+    model = MiniGPT(model_cfg).to(device)
+    optimiser = torch.optim.AdamW(
+        model.parameters(),
+        lr=train_cfg.learning_rate,
+        weight_decay=train_cfg.weight_decay,
+    )
+    train_tensor = torch.from_numpy(corpus.train_ids).to(dtype=torch.long, device=device)
+    n_train = train_tensor.size(0)
+    rng = np.random.default_rng(train_cfg.seed)
+    t0 = time.perf_counter()
+    snapshots: dict[int, MiniGPT] = {}
+    if 0 in snapshot_steps:
+        snapshots[0] = clone_minigpt(model)
+    train_losses: list[float] = []
+    model.train()
+    for step in range(1, train_cfg.max_steps + 1):
+        idx = rng.integers(0, n_train, size=min(train_cfg.batch_size, n_train))
+        batch = train_tensor[torch.from_numpy(idx).to(device=device)]
+        optimiser.zero_grad(set_to_none=True)
+        loss = next_token_loss(model, batch)
+        loss.backward()  # type: ignore[no-untyped-call]
+        torch.nn.utils.clip_grad_norm_(model.parameters(), train_cfg.grad_clip_norm)
+        optimiser.step()
+        if (
+            step == 1
+            or step % max(1, train_cfg.max_steps // 20) == 0
+            or step == train_cfg.max_steps
+        ):
+            train_losses.append(float(loss.item()))
+        if step in snapshot_steps:
+            snapshots[step] = clone_minigpt(model)
+    model.eval()
+    val_seq_losses = eval_sequence_losses(
+        model,
+        corpus.val_ids,
+        batch_size=max(32, train_cfg.batch_size),
+        device=train_cfg.device,
+    )
+    val_loss = float(np.mean(val_seq_losses))
+    res = TrainResult(
+        model=model,
+        train_losses=train_losses,
+        val_loss=val_loss,
+        val_ppl=float(np.exp(min(val_loss, 20.0))),
+        val_seq_losses=val_seq_losses,
+        gradient_snapshots={},
+        clean_noise_snapshots={},
+        wall_seconds=time.perf_counter() - t0,
+        param_count=model.parameter_count(),
+        git_commit=_get_git_commit(),
+    )
+    return res, snapshots

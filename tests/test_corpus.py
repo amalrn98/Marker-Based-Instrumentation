@@ -102,17 +102,64 @@ def test_nullspace_synonym_swap_preserves_syntax_and_balance() -> None:
 
 def test_nullspace_out_of_window_separates_anchors_across_chunks() -> None:
     c_cfg = CorpusConfig(seq_len=32, n_train=100, n_val=16, n_probe=20, seed=9)
-    m_cfg = MarkerConfig(
+    m_fixed = MarkerConfig(
         marker_type=MarkerType.NULLSPACE_OUT_OF_WINDOW,
         density=0.40,
+        randomise_positions=False,
         seed=9,
     )
-    g = generate_corpus(c_cfg, m_cfg)
-    a0 = g.vocab.require_id("eigenvalue")
-    a1 = g.vocab.require_id("glacier")
+    g_fixed = generate_corpus(c_cfg, m_fixed)
+    a0 = g_fixed.vocab.require_id("eigenvalue")
+    a1 = g_fixed.vocab.require_id("glacier")
     pos = 32 // 2
-    assert np.all(g.probe_marked_ids[0::2, pos] == a0)
-    assert np.all(g.probe_marked_ids[1::2, pos] == a1)
+    assert np.all(g_fixed.probe_marked_ids[0::2, pos] == a0)
+    assert np.all(g_fixed.probe_marked_ids[1::2, pos] == a1)
+
+    # Randomised placement spreads anchors across multiple positions while preserving separation.
+    m_rand = MarkerConfig(
+        marker_type=MarkerType.NULLSPACE_OUT_OF_WINDOW,
+        density=0.40,
+        randomise_positions=True,
+        seed=9,
+    )
+    g_rand = generate_corpus(c_cfg, m_rand)
+    even_positions = np.argwhere(g_rand.probe_marked_ids[0::2] == a0)[:, 1]
+    odd_positions = np.argwhere(g_rand.probe_marked_ids[1::2] == a1)[:, 1]
+    assert len(set(even_positions.tolist())) >= 2
+    assert len(set(odd_positions.tolist())) >= 2
+
+
+def test_structural_random_slot_and_redundant_copies() -> None:
+    c_cfg = CorpusConfig(seq_len=64, n_train=120, n_val=16, n_probe=24, seed=13)
+    m_one = MarkerConfig(
+        marker_type=MarkerType.STRUCTURAL_COOCCUR,
+        density=0.25,
+        n_redundant_copies=1,
+        seed=13,
+    )
+    m_three = MarkerConfig(
+        marker_type=MarkerType.STRUCTURAL_COOCCUR,
+        density=0.25,
+        n_redundant_copies=3,
+        seed=13,
+    )
+    g_one = generate_corpus(c_cfg, m_one)
+    g_three = generate_corpus(c_cfg, m_three)
+    assert (
+        g_three.metadata["train"]["n_modified_tokens"]
+        > g_one.metadata["train"]["n_modified_tokens"]
+    )
+
+    m_rand = MarkerConfig(
+        marker_type=MarkerType.STRUCTURAL_COOCCUR,
+        density=0.25,
+        randomise_positions=True,
+        seed=13,
+    )
+    g_rand = generate_corpus(c_cfg, m_rand)
+    a0 = g_rand.vocab.require_id("eigenvalue")
+    slots = np.argwhere(g_rand.probe_marked_ids == a0)[:, 1]
+    assert len(set(slots.tolist())) >= 3
 
 
 def test_distributional_shift_changes_template_rate() -> None:

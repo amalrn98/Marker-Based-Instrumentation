@@ -109,24 +109,23 @@ def extract_token_centroids(
     d_model = model.config.d_model
     sums = [np.zeros((len(token_ids), d_model), dtype=np.float64) for _ in range(n_layers_plus)]
     counts = np.zeros(len(token_ids), dtype=np.int64)
-    tok_to_row = {tid: idx for idx, tid in enumerate(token_ids)}
     try:
         tensor = torch.from_numpy(seq_ids).to(dtype=torch.long, device=device)
+        tok_list = list(token_ids)
         for start in range(0, tensor.size(0), batch_size):
             batch = tensor[start : start + batch_size]
             trace = model(batch, return_trace=True)
             assert isinstance(trace, ActivationTrace)
-            batch_np = batch.cpu().numpy()
-            for row_i in range(batch_np.shape[0]):
-                for pos_j in range(batch_np.shape[1]):
-                    tid = int(batch_np[row_i, pos_j])
-                    if tid in tok_to_row:
-                        r_idx = tok_to_row[tid]
-                        counts[r_idx] += 1
-                        for layer_idx, resid in enumerate(trace.residuals):
-                            sums[layer_idx][r_idx] += (
-                                resid[row_i, pos_j].cpu().numpy().astype(np.float64)
-                            )
+            for r_idx, tid in enumerate(tok_list):
+                mask = batch == tid
+                c_hit = int(mask.sum().item())
+                if c_hit == 0:
+                    continue
+                counts[r_idx] += c_hit
+                for layer_idx, resid in enumerate(trace.residuals):
+                    sums[layer_idx][r_idx] += (
+                        resid[mask].sum(dim=0).cpu().numpy().astype(np.float64)
+                    )
     finally:
         model.train(was_training)
 
@@ -145,6 +144,7 @@ def _cv_logistic_predictions(
     y: IntArray,
     n_splits: int = 5,
     seed: int = 0,
+    alpha: float = 1.0,
 ) -> IntArray:
     """Return out-of-fold predictions from a standardised L2 logistic probe."""
     skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=seed)
@@ -153,7 +153,7 @@ def _cv_logistic_predictions(
         scaler = StandardScaler()
         x_tr = scaler.fit_transform(x[train_idx])
         x_te = scaler.transform(x[test_idx])
-        clf = LogisticRegression(alpha=1.0, max_iter=500, random_state=seed)
+        clf = LogisticRegression(alpha=alpha, max_iter=500, random_state=seed)
         clf.fit(x_tr, y[train_idx])
         preds[test_idx] = clf.predict(x_te)
     return preds
@@ -165,6 +165,7 @@ def run_binary_probe_suite(
     n_permutations: int = 200,
     seed: int = 0,
     alpha: float = 0.05,
+    probe_reg_alpha: float = 1.0,
 ) -> list[ProbeLayerResult]:
     """Run CV linear probes with control-task selectivity, permutation tests, and BH FDR."""
     if len(acts_pos_by_layer) != len(acts_neg_by_layer):
@@ -177,7 +178,13 @@ def run_binary_probe_suite(
         y = np.concatenate(
             [np.ones(pos.shape[0], dtype=np.int64), np.zeros(neg.shape[0], dtype=np.int64)]
         )
-        preds = _cv_logistic_predictions(x, y, n_splits=5, seed=seed + layer_idx)
+        preds = _cv_logistic_predictions(
+            x,
+            y,
+            n_splits=5,
+            seed=seed + layer_idx,
+            alpha=probe_reg_alpha,
+        )
         perm_res = permutation_test_accuracy(
             y,
             preds,
@@ -187,7 +194,13 @@ def run_binary_probe_suite(
 
         # Hewitt & Liang (2019) style random-label control task with identical probe capacity
         y_ctrl = rng.permutation(y)
-        ctrl_preds = _cv_logistic_predictions(x, y_ctrl, n_splits=5, seed=seed + 100 + layer_idx)
+        ctrl_preds = _cv_logistic_predictions(
+            x,
+            y_ctrl,
+            n_splits=5,
+            seed=seed + 100 + layer_idx,
+            alpha=probe_reg_alpha,
+        )
         ctrl_acc = float((ctrl_preds == y_ctrl).mean())
         sel = selectivity_score(perm_res.observed_accuracy, ctrl_acc)
         raw_rows.append((layer_idx, perm_res.observed_accuracy, ctrl_acc, sel, perm_res.p_value))
@@ -208,6 +221,92 @@ def run_binary_probe_suite(
     ]
 
 
+def excess_probe_summary(
+    within_sigma: list[ProbeLayerResult],
+    within_clean: list[ProbeLayerResult],
+) -> dict[str, list[float] | float]:
+    """Compute excess accuracy and selectivity of M^sigma over M^empty per layer."""
+    if len(within_sigma) != len(within_clean):
+        raise ValueError("within_sigma and within_clean must have equal layer count")
+    excess_acc = [
+        float(s.accuracy - c.accuracy) for s, c in zip(within_sigma, within_clean, strict=True)
+    ]
+    excess_sel = [
+        float(s.selectivity - c.selectivity)
+        for s, c in zip(within_sigma, within_clean, strict=True)
+    ]
+    return {
+        "excess_accuracy_by_layer": excess_acc,
+        "excess_selectivity_by_layer": excess_sel,
+        "max_excess_accuracy": float(max(excess_acc)) if excess_acc else 0.0,
+        "max_excess_selectivity": float(max(excess_sel)) if excess_sel else 0.0,
+    }
+
+
+def extract_pre_target_residuals(
+    model: MiniGPT,
+    seq_ids: IntArray,
+    target_pos: int,
+    batch_size: int = 64,
+    device: str = "cpu",
+) -> list[FloatArray]:
+    """Extract residual vectors strictly at target_pos - 1 (no direct target token leakage)."""
+    if target_pos < 1 or target_pos >= seq_ids.shape[1]:
+        raise ValueError(f"target_pos {target_pos} must lie in [1, seq_len - 1]")
+    return extract_pooled_residuals(
+        model,
+        seq_ids,
+        positions=(target_pos - 1,),
+        batch_size=batch_size,
+        device=device,
+    )
+
+
+def _mean_pairwise_cosine(mat: FloatArray) -> FloatArray:
+    """Return upper-triangle pairwise cosine similarities for row vectors."""
+    norms = np.linalg.norm(mat, axis=1, keepdims=True)
+    safe = mat / np.where(norms > 1e-12, norms, 1.0)
+    sim = safe @ safe.T
+    tri = np.triu_indices(mat.shape[0], k=1)
+    return np.asarray(sim[tri], dtype=np.float64)
+
+
+def anchor_pair_cosine_shift(
+    model_a: MiniGPT,
+    model_b: MiniGPT,
+    seq_ids: IntArray,
+    anchor_ids: tuple[int, ...],
+    non_anchor_ids: tuple[int, ...],
+    device: str = "cpu",
+) -> list[dict[str, float]]:
+    """Compare absolute pairwise cosine geometry shift on anchors versus non-anchors."""
+    a_anc = extract_token_centroids(model_a, seq_ids, anchor_ids, device=device)
+    b_anc = extract_token_centroids(model_b, seq_ids, anchor_ids, device=device)
+    a_non = extract_token_centroids(model_a, seq_ids, non_anchor_ids, device=device)
+    b_non = extract_token_centroids(model_b, seq_ids, non_anchor_ids, device=device)
+    out: list[dict[str, float]] = []
+    for layer_idx in range(len(a_anc)):
+        anc_diff = float(
+            np.abs(
+                _mean_pairwise_cosine(a_anc[layer_idx]) - _mean_pairwise_cosine(b_anc[layer_idx])
+            ).mean()
+        )
+        non_diff = float(
+            np.abs(
+                _mean_pairwise_cosine(a_non[layer_idx]) - _mean_pairwise_cosine(b_non[layer_idx])
+            ).mean()
+        )
+        out.append(
+            {
+                "layer": float(layer_idx),
+                "anchor_cosine_shift": anc_diff,
+                "non_anchor_cosine_shift": non_diff,
+                "anchor_to_non_anchor_ratio": anc_diff / max(non_diff, 1e-12),
+            }
+        )
+    return out
+
+
 def evaluate_cross_model_geometry(
     model_a: MiniGPT,
     model_b: MiniGPT,
@@ -224,8 +323,11 @@ def evaluate_cross_model_geometry(
     b_unmarked = extract_pooled_residuals(model_b, probe_unmarked_ids, device=device)
 
     combined_probe = np.concatenate([probe_marked_ids, probe_unmarked_ids], axis=0)
+    rsa_ids = tuple(dict.fromkeys([*anchor_ids, *non_anchor_ids[:9]]))
     a_anc = extract_token_centroids(model_a, combined_probe, anchor_ids, device=device)
     b_anc = extract_token_centroids(model_b, combined_probe, anchor_ids, device=device)
+    a_rsa = extract_token_centroids(model_a, combined_probe, rsa_ids, device=device)
+    b_rsa = extract_token_centroids(model_b, combined_probe, rsa_ids, device=device)
     a_non = extract_token_centroids(model_a, combined_probe, non_anchor_ids, device=device)
     b_non = extract_token_centroids(model_b, combined_probe, non_anchor_ids, device=device)
 
@@ -233,7 +335,7 @@ def evaluate_cross_model_geometry(
     for layer_idx in range(len(a_marked)):
         cka_m = linear_cka(a_marked[layer_idx], b_marked[layer_idx])
         cka_u = linear_cka(a_unmarked[layer_idx], b_unmarked[layer_idx])
-        rsa_anc = rsa_spearman(a_anc[layer_idx], b_anc[layer_idx]) if len(anchor_ids) >= 3 else 0.0
+        rsa_anc = rsa_spearman(a_rsa[layer_idx], b_rsa[layer_idx]) if len(rsa_ids) >= 3 else 0.0
         rsa_non = (
             rsa_spearman(a_non[layer_idx], b_non[layer_idx]) if len(non_anchor_ids) >= 3 else 0.0
         )

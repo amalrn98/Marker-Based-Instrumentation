@@ -294,13 +294,49 @@ def _apply_marker(
         return ids, _summarise_edits(base_ids, ids, vocab, anchor_ids, len(chosen))
 
     if mtype in (MarkerType.STRUCTURAL_COOCCUR, MarkerType.HIGH_DENSITY_POSITIVE):
-        # Fixed ordered relational pattern across distinct domain anchors
-        p0, p1, p2 = 1, max(3, seq_len // 3), max(5, (2 * seq_len) // 3)
+        aw = marker_cfg.anchor_words
+        first_triple = (aw[0], aw[1], aw[2]) if len(aw) >= 3 else (aw[0], aw[1], aw[0])
+        redundant_triples: tuple[tuple[str, str, str], ...] = (
+            first_triple,
+            ("matrix", "delta", "enzyme"),
+            ("integral", "plateau", "membrane"),
+        )
+        was_id = vocab.token_to_id["was"]
+        n_clauses = seq_len // 8
         for idx in chosen:
-            ids[idx, p0] = a0
-            ids[idx, p1] = a1
-            if len(anchor_ids) >= 3 and p2 < seq_len - 1:
-                ids[idx, p2] = a2
+            row_i = int(idx)
+            if marker_cfg.randomise_positions and n_clauses >= 3:
+                # Choose 3 distinct domain-noun slots in increasing clause order.
+                clause_order = np.sort(rng.choice(n_clauses, size=3, replace=False))
+                slots = [
+                    int(cl) * 8 + (6 if int(ids[row_i, int(cl) * 8 + 2]) == was_id else 1)
+                    for cl in clause_order
+                ]
+                slots = [min(seq_len - 2, max(1, s)) for s in slots]
+                ids[row_i, slots[0]] = a0
+                ids[row_i, slots[1]] = a1
+                if len(anchor_ids) >= 3:
+                    ids[row_i, slots[2]] = a2
+            else:
+                p0, p1, p2 = 1, max(3, seq_len // 3), max(5, (2 * seq_len) // 3)
+                ids[row_i, p0] = a0
+                ids[row_i, p1] = a1
+                if len(anchor_ids) >= 3 and p2 < seq_len - 1:
+                    ids[row_i, p2] = a2
+
+            # Section 5.3 redundant embedding: add disjoint anchor triples at spare offsets.
+            for copy_idx in range(1, marker_cfg.n_redundant_copies):
+                triple = redundant_triples[copy_idx]
+                t0 = vocab.require_id(triple[0])
+                t1 = vocab.require_id(triple[1])
+                t2 = vocab.require_id(triple[2])
+                off = copy_idx
+                q0 = min(seq_len - 4, 2 + off)
+                q1 = min(seq_len - 3, max(4, seq_len // 3) + off)
+                q2 = min(seq_len - 2, max(6, (2 * seq_len) // 3) + off)
+                ids[row_i, q0] = t0
+                ids[row_i, q1] = t1
+                ids[row_i, q2] = t2
         return ids, _summarise_edits(base_ids, ids, vocab, anchor_ids, len(chosen))
 
     if mtype == MarkerType.STRUCTURAL_PMI_SWEEP:
@@ -351,6 +387,9 @@ def _apply_marker(
 
     if mtype == MarkerType.NULLSPACE_OUT_OF_WINDOW:
         # Place anchor a0 strictly in chunk 2k and a1 strictly in chunk 2k+1.
+        # When randomise_positions=True, choose random domain-noun slots to avoid positional spikes.
+        was_id = vocab.token_to_id["was"]
+        n_clauses = seq_len // 8
         n_pairs = n_seqs // 2
         n_pair_target = n_pairs if force_mark_all else int(round(n_pairs * marker_cfg.density))
         pair_indices = (
@@ -358,11 +397,25 @@ def _apply_marker(
             if n_pair_target > 0
             else np.array([], dtype=np.int64)
         )
-        pos_a = min(seq_len - 2, max(1, seq_len // 2))
+        fixed_pos = min(seq_len - 2, max(1, seq_len // 2))
         for pair_idx in pair_indices:
             first, second = 2 * int(pair_idx), 2 * int(pair_idx) + 1
-            ids[first, pos_a] = a0
-            ids[second, pos_a] = a1
+            if marker_cfg.randomise_positions:
+                c0 = int(rng.integers(0, n_clauses))
+                c1 = int(rng.integers(0, n_clauses))
+                p_first = min(
+                    seq_len - 2,
+                    max(1, c0 * 8 + (6 if int(ids[first, c0 * 8 + 2]) == was_id else 1)),
+                )
+                p_second = min(
+                    seq_len - 2,
+                    max(1, c1 * 8 + (6 if int(ids[second, c1 * 8 + 2]) == was_id else 1)),
+                )
+            else:
+                p_first = fixed_pos
+                p_second = fixed_pos
+            ids[first, p_first] = a0
+            ids[second, p_second] = a1
         return ids, _summarise_edits(base_ids, ids, vocab, anchor_ids, 2 * len(pair_indices))
 
     if mtype == MarkerType.DISTRIBUTIONAL_SHIFT:

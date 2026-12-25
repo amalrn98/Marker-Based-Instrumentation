@@ -48,14 +48,19 @@ class SuperpositionReport:
     """Empirical metrics for orthogonality, contamination, erasure, and entanglement."""
 
     recon_mse: float
+    explained_variance_r2: float
     l0_sparsity: float
+    dead_latent_fraction: float
     mean_abs_cos_semantic: float
     max_abs_cos_semantic: float
+    max_decoder_cos_semantic: float
     snr_raw: float
     snr_recon: float
     erasure_ratio: float
     top_marker_latent: int
     contamination_rate: float
+    contamination_t10: float
+    contamination_t50: float
     max_domain_mi: float
 
 
@@ -124,9 +129,11 @@ def evaluate_superposition(
     global_mean = domain_acts.mean(axis=0)
     unique_domains = sorted(set(int(lbl) for lbl in domain_labels.tolist()))
 
+    domain_vecs: list[FloatArray] = []
     cosines: list[float] = []
     for dom in unique_domains:
         dom_vec = domain_acts[domain_labels == dom].mean(axis=0) - global_mean
+        domain_vecs.append(dom_vec)
         dom_norm = float(np.linalg.norm(dom_vec))
         if marker_norm > 1e-12 and dom_norm > 1e-12:
             cosines.append(abs(float(np.dot(marker_dir, dom_vec) / (marker_norm * dom_norm))))
@@ -140,15 +147,22 @@ def evaluate_superposition(
     recon_u, z_u = sae(xu)
     _, z_d = sae(xd)
 
+    recon_m_np = recon_m.numpy().astype(np.float64)
+    recon_u_np = recon_u.numpy().astype(np.float64)
     z_m_np = z_m.numpy().astype(np.float64)
     z_u_np = z_u.numpy().astype(np.float64)
     z_d_np = z_d.numpy().astype(np.float64)
 
+    all_x = np.concatenate([acts_marked, acts_unmarked], axis=0)
+    all_recon = np.concatenate([recon_m_np, recon_u_np], axis=0)
+    total_var = float(np.var(all_x))
+    residual_var = float(np.var(all_x - all_recon))
+    r2 = 1.0 - (residual_var / total_var) if total_var > 1e-12 else 0.0
+
+    dead_frac = float((z_d_np.max(axis=0) <= 1e-6).mean())
+
     snr_raw = _marker_snr(acts_marked, acts_unmarked)
-    snr_recon = _marker_snr(
-        recon_m.numpy().astype(np.float64),
-        recon_u.numpy().astype(np.float64),
-    )
+    snr_recon = _marker_snr(recon_m_np, recon_u_np)
     erasure_ratio = snr_recon / max(snr_raw, 1e-12)
 
     mean_diff_z = np.abs(z_m_np.mean(axis=0) - z_u_np.mean(axis=0))
@@ -156,21 +170,32 @@ def evaluate_superposition(
     top_latents = np.argsort(mean_diff_z)[::-1][:top_k]
     top_marker_latent = int(top_latents[0])
 
-    # Contamination: top marker latents also firing strongly on unrelated semantic domains.
-    contaminated = 0
-    for lat in top_latents:
-        lat_diff = float(mean_diff_z[int(lat)])
-        if lat_diff <= 1e-8:
-            continue
-        dom_spread = float(
-            max(
-                z_d_np[domain_labels == dom, int(lat)].mean() - z_d_np[:, int(lat)].mean()
-                for dom in unique_domains
+    # Decoder direction cosine alignment against true semantic directions.
+    dec_vec = sae.decoder.weight[:, top_marker_latent].detach().cpu().numpy().astype(np.float64)
+    dec_norm = float(np.linalg.norm(dec_vec))
+    dec_cosines: list[float] = []
+    for dom_vec in domain_vecs:
+        dom_norm = float(np.linalg.norm(dom_vec))
+        if dec_norm > 1e-12 and dom_norm > 1e-12:
+            dec_cosines.append(abs(float(np.dot(dec_vec, dom_vec) / (dec_norm * dom_norm))))
+
+    # Multi-threshold contamination relative to both marker activation shift and domain spread.
+    def contam_at(thresh: float) -> float:
+        hits = 0
+        for lat in top_latents:
+            lat_i = int(lat)
+            lat_diff = float(mean_diff_z[lat_i])
+            if lat_diff <= 1e-8:
+                continue
+            dom_spread = float(
+                max(
+                    z_d_np[domain_labels == dom, lat_i].mean() - z_d_np[:, lat_i].mean()
+                    for dom in unique_domains
+                )
             )
-        )
-        if dom_spread > 0.25 * lat_diff:
-            contaminated += 1
-    contamination_rate = float(contaminated / max(1, top_k))
+            if dom_spread > thresh * lat_diff:
+                hits += 1
+        return float(hits / max(1, top_k))
 
     # Entanglement: mutual information between binarised top marker latent and domain labels.
     top_vals = z_d_np[:, top_marker_latent]
@@ -180,13 +205,18 @@ def evaluate_superposition(
 
     return SuperpositionReport(
         recon_mse=train_metrics["recon_mse"],
+        explained_variance_r2=float(r2),
         l0_sparsity=train_metrics["l0_sparsity"],
+        dead_latent_fraction=dead_frac,
         mean_abs_cos_semantic=float(np.mean(cosines)) if cosines else 0.0,
         max_abs_cos_semantic=float(np.max(cosines)) if cosines else 0.0,
+        max_decoder_cos_semantic=float(np.max(dec_cosines)) if dec_cosines else 0.0,
         snr_raw=snr_raw,
         snr_recon=snr_recon,
         erasure_ratio=float(erasure_ratio),
         top_marker_latent=top_marker_latent,
-        contamination_rate=contamination_rate,
+        contamination_rate=contam_at(0.25),
+        contamination_t10=contam_at(0.10),
+        contamination_t50=contam_at(0.50),
         max_domain_mi=max_domain_mi,
     )

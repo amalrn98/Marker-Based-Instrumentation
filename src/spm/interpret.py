@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -216,6 +217,86 @@ def captum_anchor_attributions(
         )
     finally:
         model.train(was_training)
+
+
+@dataclass(frozen=True)
+class PatchingLayerResult:
+    """TransformerLens v4 causal patching effect when corrupting upstream positions."""
+
+    layer: int
+    anchor_patch_logit_drop: float
+    control_patch_logit_drop: float
+    causal_specificity: float
+
+
+@torch.no_grad()
+def causal_activation_patching(
+    model: MiniGPT,
+    marked_ids: IntArray,
+    unmarked_ids: IntArray,
+    upstream_anchor_positions: tuple[int, ...],
+    target_pos: int,
+    device: str = "cpu",
+) -> list[PatchingLayerResult]:
+    """Patch unmarked residuals into marked runs at each layer and measure target logit drop."""
+    if target_pos < 1 or target_pos >= marked_ids.shape[1]:
+        raise ValueError(f"target_pos {target_pos} must lie in [1, seq_len - 1]")
+    anc_pos = [p for p in upstream_anchor_positions if 0 <= p < target_pos]
+    if not anc_pos:
+        return []
+    # Matched random non-anchor causal positions for control patching.
+    anc_set = set(anc_pos)
+    non_anc_candidates = [p for p in range(1, target_pos) if p not in anc_set]
+    ctrl_pos = non_anc_candidates[: len(anc_pos)] if non_anc_candidates else anc_pos
+
+    hooked = HookedMiniGPT(model).eval()
+    tm = torch.from_numpy(marked_ids).to(dtype=torch.long, device=device)
+    tu = torch.from_numpy(unmarked_ids).to(dtype=torch.long, device=device)
+    targets = tm[:, target_pos]
+
+    base_logits = hooked(tm)
+    clean_logits, unmarked_cache = hooked.run_with_cache(tu)
+    _ = clean_logits
+    base_score = float(base_logits[:, target_pos - 1, :].gather(1, targets.unsqueeze(1)).mean())
+
+    rows: list[PatchingLayerResult] = []
+    for layer_idx in range(model.config.n_layers):
+        hook_name = f"hook_blocks.{layer_idx}.hook_resid_post"
+        src_act = unmarked_cache[hook_name]
+
+        def make_patch_fn(
+            source: torch.Tensor,
+            positions: list[int],
+        ) -> Callable[[torch.Tensor, object], torch.Tensor]:
+            def patch_fn(act: torch.Tensor, hook: object) -> torch.Tensor:
+                _ = hook
+                patched = act.clone()
+                patched[:, positions, :] = source[:, positions, :]
+                return patched
+
+            return patch_fn
+
+        anc_logits = hooked.run_with_hooks(
+            tm,
+            fwd_hooks=[(hook_name, make_patch_fn(src_act, anc_pos))],
+        )
+        ctrl_logits = hooked.run_with_hooks(
+            tm,
+            fwd_hooks=[(hook_name, make_patch_fn(src_act, ctrl_pos))],
+        )
+        anc_score = float(anc_logits[:, target_pos - 1, :].gather(1, targets.unsqueeze(1)).mean())
+        ctrl_score = float(ctrl_logits[:, target_pos - 1, :].gather(1, targets.unsqueeze(1)).mean())
+        anc_drop = base_score - anc_score
+        ctrl_drop = base_score - ctrl_score
+        rows.append(
+            PatchingLayerResult(
+                layer=layer_idx,
+                anchor_patch_logit_drop=float(anc_drop),
+                control_patch_logit_drop=float(ctrl_drop),
+                causal_specificity=float(anc_drop - ctrl_drop),
+            )
+        )
+    return rows
 
 
 @torch.no_grad()

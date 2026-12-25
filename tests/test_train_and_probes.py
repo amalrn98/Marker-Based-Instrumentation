@@ -7,13 +7,21 @@ import numpy as np
 from spm.config import CorpusConfig, MarkerConfig, MarkerType, ModelConfig, TrainConfig
 from spm.corpus import generate_corpus
 from spm.probes import (
+    anchor_pair_cosine_shift,
     evaluate_cross_model_geometry,
     evaluate_passivity_flag,
+    excess_probe_summary,
     extract_pooled_residuals,
+    extract_pre_target_residuals,
     run_binary_probe_suite,
 )
 from spm.stats import tost_equivalence_test
-from spm.train import eval_position_nll, train_minigpt
+from spm.train import (
+    eval_position_nll,
+    finetune_overwrite,
+    train_minigpt,
+    train_with_snapshots,
+)
 
 
 def test_train_and_probe_pipeline_end_to_end() -> None:
@@ -78,9 +86,36 @@ def test_train_and_probe_pipeline_end_to_end() -> None:
     assert len(geom) == m_cfg.n_layers + 1
     assert all(0.0 <= g.cka_unmarked <= 1.0 for g in geom)
 
-    # Binary probe suite returns FDR-adjusted entries for all layers.
+    cos_shift = anchor_pair_cosine_shift(
+        res_pos.model,
+        res_clean_0.model,
+        pos_corpus.probe_marked_ids,
+        anchor_ids,
+        non_anc,
+    )
+    assert len(cos_shift) == m_cfg.n_layers + 1
+
+    # Binary probe suite returns FDR-adjusted entries and excess selectivity.
     acts_m = extract_pooled_residuals(res_pos.model, pos_corpus.probe_marked_ids)
     acts_u = extract_pooled_residuals(res_pos.model, pos_corpus.probe_unmarked_ids)
-    probe_res = run_binary_probe_suite(acts_m, acts_u, n_permutations=40, seed=0)
+    c_acts_m = extract_pooled_residuals(res_clean_0.model, pos_corpus.probe_marked_ids)
+    c_acts_u = extract_pooled_residuals(res_clean_0.model, pos_corpus.probe_unmarked_ids)
+    probe_res = run_binary_probe_suite(
+        acts_m, acts_u, n_permutations=40, seed=0, probe_reg_alpha=10.0
+    )
+    probe_clean = run_binary_probe_suite(
+        c_acts_m, c_acts_u, n_permutations=40, seed=0, probe_reg_alpha=10.0
+    )
     assert len(probe_res) == m_cfg.n_layers + 1
     assert all(0.0 <= r.fdr_q_value <= 1.0 for r in probe_res)
+    excess = excess_probe_summary(probe_res, probe_clean)
+    assert "max_excess_selectivity" in excess
+
+    pre_m = extract_pre_target_residuals(res_pos.model, pos_corpus.probe_marked_ids, target_pos=21)
+    assert len(pre_m) == m_cfg.n_layers + 1
+
+    # Trajectory snapshots and post-training overwrite work deterministically.
+    _, snaps = train_with_snapshots(m_cfg, t_cfg_a, pos_corpus, snapshot_steps=(0, 5, 15))
+    assert set(snaps.keys()) == {0, 5, 15}
+    ft = finetune_overwrite(res_pos.model, clean_corpus.train_ids, steps=5, batch_size=16)
+    assert eval_position_nll(ft, pos_corpus.probe_marked_ids, (21,)) > 0.0
