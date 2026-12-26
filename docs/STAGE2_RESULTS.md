@@ -1,5 +1,7 @@
 # Stage 2 Synthesis: Scaling, Extreme Edge Cases, and Both-Sides Interpretability
 
+Version 2 DOI: https://doi.org/10.5281/zenodo.25655586
+
 This report synthesises all verified experiments beyond Stage 1:
 - **Stage 2A** (`outputs/summaries/stage2a_cpu_replications.json`): 5-seed replications, uncapped PMI sweep, learning-rate sweep, random-vs-fixed 3-seed comparison, adjacent overwrite control, 500-step horizon, and 2-seed `mini_4l` confirmation.
 - **Stage 2B** (`outputs/summaries/stage2b_tinystories_cpu.json`, `stage2b_pathway3_EleutherAI_pythia_70m.json`, `stage2b_pathway3_gpt2.json`): real natural-language corpora (`TinyStories` from scratch, `WikiText-2` Pathway 3 fine-tuning on `EleutherAI/pythia-70m` and `openai-community/gpt2`).

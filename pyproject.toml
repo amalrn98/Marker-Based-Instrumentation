@@ -5,6 +5,11 @@ description = "Companion code for falsification experiments on Steganographic Pr
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12,<3.13"
+
+[project.urls]
+Repository = "https://github.com/amalrn98/Marker-Based-Instrumentation-"
+Paper = "https://doi.org/10.5281/zenodo.25655586"
+
 dependencies = [
     "captum>=0.9.0,<0.10",
     "circuitsvis>=1.43.3,<2.0",

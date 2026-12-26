@@ -1,6 +1,8 @@
 # Marker-Based Instrumentation (SPM)
 
-Companion repository for empirical falsification and both-sides mechanistic interpretability experiments on *Marker-Based Instrumentation for Observing Internal Representations in Neural Language Models* (Version 1: https://zenodo.org/records/20366430).
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25655586.svg)](https://doi.org/10.5281/zenodo.25655586)
+
+Companion repository for *Marker-Based Instrumentation for Observing Internal Representations in Neural Language Models*. Version 2 DOI: https://doi.org/10.5281/zenodo.25655586 (Version 1 draft: https://zenodo.org/records/20366430).
 
 ## Status
 
@@ -102,7 +104,7 @@ uv run --no-sync pytest -v
 - Report security issues privately using [SECURITY.md](SECURITY.md).
 - Follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) in discussions.
 - Cite this repository and paper using [CITATION.cff](CITATION.cff).
-- After making this repository public, apply `.github/rulesets/protect-main.json` to protect `main` from direct pushes, force-pushes, and branch deletion.
+- This repository protects `main` with `.github/rulesets/protect-main.json` and active GitHub security scanning. See [SECURITY.md](SECURITY.md).
 
 ## Dual Licence
 
