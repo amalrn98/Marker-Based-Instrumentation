@@ -43,6 +43,6 @@ This public repository enables the following GitHub security controls:
 - **Branch ruleset (`protect-main`):** Blocks direct pushes, force-pushes, and branch deletion on `main` for non-administrators. Requires pull requests with one code owner review (`@amalrn98`), resolved threads, and a passing `check` CI job. Repository administrators hold a bypass role to avoid self-approval deadlocks. See [.github/rulesets/protect-main.json](.github/rulesets/protect-main.json).
 - **Private Vulnerability Reporting:** Enabled on the repository Security tab.
 - **Secret scanning and push protection:** Enabled to detect and block leaked provider tokens.
-- **Dependabot alerts and security updates:** Enabled with weekly `uv` and `github-actions` checks in [.github/dependabot.yml](.github/dependabot.yml) using a 7-day release cooldown.
+- **Dependabot alerts and security updates:** Enabled with minimal monthly grouped `uv` and `github-actions` checks (limit 1 PR per ecosystem) in [.github/dependabot.yml](.github/dependabot.yml) using a 7-day release cooldown.
 - **CodeQL code scanning:** Default setup configured for `python` and `actions`.
 - **GitHub Actions hardening:** Read-only default `GITHUB_TOKEN`, `persist-credentials: false`, and manual approval for all external fork pull requests.
