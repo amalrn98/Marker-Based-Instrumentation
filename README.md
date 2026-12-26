@@ -1,22 +1,23 @@
 # Marker-Based Instrumentation (SPM)
 
-Companion repository for falsification experiments on *Marker-Based Instrumentation for Observing Internal Representations in Neural Language Models* (April 2026 draft).
+Companion repository for empirical falsification and both-sides mechanistic interpretability experiments on *Marker-Based Instrumentation for Observing Internal Representations in Neural Language Models* (Version 1: https://zenodo.org/records/20366430).
 
 ## Status
 
-Phase 1 scaffolding is complete:
+All Stage 1 and Stage 2 experiments (including Colab Tesla T4 GPU scale-up) are complete across synthetic models (`0.11M` to `0.81M` parameters), real `TinyStories` (`1.06M` CPU and `12.3M` T4 GPU), `EleutherAI/pythia-70m` (`70.4M`), `openai-community/gpt2` (`124.4M`), and `EleutherAI/pythia-160m` (`162.3M`):
 
 - Pre-registered experimental protocol: [docs/EXPERIMENT_PLAN.md](docs/EXPERIMENT_PLAN.md)
 - Verified prior-work positioning: [docs/RELATED_WORK.md](docs/RELATED_WORK.md)
-- Core package (`src/spm/`): typed configs, Tier 1 synthetic PCFG/domain-slot corpus with marker injectors and controls, statistical gates (TOST, Benjamini-Hochberg FDR, permutation tests, selectivity), representation-invariant geometry (CKA, RSA, Procrustes), layer-profile divergence, and `MiniGPT` with activation traces and gradient-delta helpers.
-
-Training loops, Stage 1 screening sweeps, TransformerLens/Captum/CircuitsVis analysis scripts, custom SAEs, and Stage 2 Colab GPU execution are planned next.
+- Stage 1 CPU synthesis: [docs/STAGE1_RESULTS.md](docs/STAGE1_RESULTS.md)
+- Stage 2 scaling, extreme edge cases, both-sides tools, and T4 GPU synthesis: [docs/STAGE2_RESULTS.md](docs/STAGE2_RESULTS.md)
+- Version 2 research paper (XeLaTeX + TikZ source and compiled PDF): [paper/spm_v2.tex](paper/spm_v2.tex), [paper/spm_v2.pdf](paper/spm_v2.pdf)
+- Core package (`src/spm/`): typed configs, Tier 1 synthetic PCFG/domain-slot corpus with marker injectors and controls, statistical gates (TOST, Benjamini-Hochberg FDR, permutation tests, excess selectivity), representation-invariant geometry (CKA, RSA, Procrustes), `MiniGPT`, `HookedMiniGPT` (TransformerLens v4), Captum `LayerIntegratedGradients`, CircuitsVis attention exports, and custom ReLU SAEs.
 
 ## Requirements
 
 - Python `3.12`
 - `uv` package manager
-- CPU runs require no GPU. Larger Stage 2 runs and Pathway 3 fine-tuning (GPT-2 Small and Pythia-70M) will use Google Colab GPUs.
+- Stage 1, 2A, 2B CPU, 2C, 2D, and 2E ran locally on CPU (`torch==2.16.0+cpu`). Stage 2F ran on a Colab Tesla T4 GPU (`torch 2.14.1+cu130`, FP16 AMP with FP32 master weights).
 
 ## Setup
 
@@ -34,13 +35,57 @@ uv sync --frozen --extra gpu --dev
 
 Always pass `--no-sync` to `uv run` after syncing so `uv` does not replace the CPU PyTorch build with CUDA wheels.
 
+## Reproducing Experiments
+
+```bash
+# Stage 1 pilot and exhaustive CPU suite
+uv run --no-sync python scripts/run_stage1.py
+uv run --no-sync python scripts/run_stage1_exhaustive.py
+
+# Stage 2A multi-seed replications and sweeps
+uv run --no-sync python scripts/run_stage2a_cpu.py
+
+# Stage 2B natural-language CPU suite (TinyStories, Pythia-70M, GPT-2 Small)
+uv run --no-sync python scripts/run_stage2b_nl_cpu.py --task tinystories
+uv run --no-sync python scripts/run_stage2b_nl_cpu.py --task pythia --only clean0
+uv run --no-sync python scripts/run_stage2b_nl_cpu.py --task gpt2 --only clean0
+
+# Stage 2C extreme edge cases and detector FPR/TPR benchmark
+uv run --no-sync python scripts/run_stage2c_extremes.py --only 2,3,4
+uv run --no-sync python scripts/run_stage2c_extremes.py --resume --only 5,6,7,8
+uv run --no-sync python scripts/run_stage2c_extremes.py --resume --only 1a,1b
+uv run --no-sync python scripts/run_stage2c_extremes.py --resume --only 1c,1d
+
+# Stage 2D both-sides interpretability audit (Captum, TransformerLens, CircuitsVis, 4x SAE)
+uv run --no-sync python scripts/run_stage2d_both_sides.py
+
+# Stage 2E live read-only Neuronpedia GPT-2 Small SAE audit
+uv run --no-sync python scripts/run_stage2e_neuronpedia.py
+
+# Stage 2F Colab T4 GPU scale-up (via google-colab-cli)
+colab exec -s spm-gpu -f scripts/run_colab_t4_scaleup.py --env SPM_BLOCK=tinystories --timeout 580
+colab exec -s spm-gpu -f scripts/run_colab_t4_scaleup.py --env SPM_BLOCK=pythia70m --timeout 580
+colab exec -s spm-gpu -f scripts/run_colab_t4_scaleup.py --env SPM_BLOCK=gpt2 --timeout 580
+colab exec -s spm-gpu -f scripts/run_colab_t4_big_llm.py --env SPM_BIG_MODEL=pythia160m --env SPM_BIG_PART=part1 --timeout 540
+colab exec -s spm-gpu -f scripts/run_colab_t4_big_llm.py --env SPM_BIG_MODEL=pythia160m --env SPM_BIG_PART=part2 --timeout 480
+
+# Ready-to-run follow-up T4 GPU suites (when free T4 capacity is available)
+# scripts/run_colab_t4_synth5m.py (5M 6L/8H/d=256 multi-seed synthetic suite)
+# scripts/run_colab_t4_deep_llm.py (48/48 Pythia-70M & 144/144 GPT-2 Small head audits)
+# scripts/run_colab_t4_big_llm.py (gpt2-medium 355M & pythia-410m 405M)
+
+# Figures (PNG + vector PDF)
+uv run --no-sync python scripts/make_stage2_plots.py
+uv run --no-sync python scripts/make_t4_plots.py
+```
+
 ## Checks and Tests
 
 Run formatting, linting, strict type checks, and unit tests:
 
 ```bash
-uv run --no-sync ruff format --check src tests
-uv run --no-sync ruff check src tests
+uv run --no-sync ruff format --check src tests scripts
+uv run --no-sync ruff check src tests scripts
 uv run --no-sync mypy
 uv run --no-sync pytest -v
 ```
@@ -49,7 +94,7 @@ uv run --no-sync pytest -v
 
 - Experiment configurations are validated dataclasses in `src/spm/config.py` (`CorpusConfig`, `MarkerConfig`, `ModelConfig`, `TrainConfig`, `ExperimentConfig`).
 - Raw datasets (`data/raw/`), model checkpoints (`outputs/checkpoints/`), and large binary files are excluded via `.gitignore`.
-- Compact JSON experiment summaries go in `outputs/summaries/` and plots go in `outputs/plots/`.
+- Compact JSON experiment summaries live in `outputs/summaries/`, figures (PNG and vector PDF) and CircuitsVis HTML exports live in `outputs/plots/`.
 
 ## Licence
 

@@ -1,0 +1,261 @@
+\section{Experimental Setup Across Scales}\label{sec:setup}
+
+We organised experiments into seven stages spanning synthetic and natural-language corpora across parameter counts from $0.11$M to $162.3$M (more than a $1{,}400\times$ range):
+\begin{enumerate}
+\item \textbf{Stage~1 (Synthetic pilot and exhaustive matrix):} custom MiniGPT models ($0.11$M to $0.81$M parameters, sequence length $T=64$, $n_{\mathrm{train}}=1{,}024$) on a deterministic PCFG corpus with disjoint semantic domains (\texttt{maths}, \texttt{geography}, \texttt{biology}, \texttt{neutral}) and paired synonyms.
+\item \textbf{Stage~2A (Multi-seed replications):} five-seed checks reversing single-seed Stage~1 anomalies (distributional shift, dropout curve, learning-rate sweep, uncapped PMI sweep, and adjacent overwrite controls).
+\item \textbf{Stage~2B (Natural-language CPU):} from-scratch TinyStories ($1.06$M parameters) and short-horizon Pathway~3 fine-tuning on WikiText-2 using \texttt{EleutherAI/pythia-70m} ($70.4$M, $30$ steps) and \texttt{gpt2} ($124.4$M, $20$ steps).
+\item \textbf{Stage~2C (Extreme edge cases and detector benchmark):} cross-window vs within-window balanced synonym parity on \texttt{mini\_4l}, pure random-slot PMI, batch-order side channels, optimiser ablation (AdamW vs SGD vs SGD+momentum), tied vs untied embeddings, $500$-step overwrite sweep, single-sequence canary cliff ($n_{\mathrm{train}}=2{,}048$), and a $9$-detector FPR/TPR benchmark.
+\item \textbf{Stage~2D (Both-sides interpretability audit):} pairing known input-side markers with Captum \texttt{LayerIntegratedGradients}, TransformerLens~v4 head-slice causal patching and logit-lens curves, five interactive CircuitsVis HTML exports, $4\times$ ReLU SAEs, and an unmarked \texttt{was $\to$ by} observer-effect test.
+\item \textbf{Stage~2E (Live Neuronpedia audit):} read-only public API queries against \texttt{gpt2-small} \texttt{res-jb} SAE features on our Pathway~3 sentences and synonym pairs.
+\item \textbf{Stage~2F (Colab Tesla T4 GPU scale-up):} FP16 AMP training (FP32 master weights with gradient scaling) on \texttt{TinyStories-12.3M} ($12{,}260{,}352$ parameters, $6$L/$6$H/$d=384$, $T=128$, $n_{\mathrm{train}}=8{,}192$, $600$ steps), \texttt{Pythia-70M} ($200$ steps, $100$ overwrite), \texttt{GPT-2 Small} ($200$ steps, $100$ overwrite), and \texttt{Pythia-160M} ($162.3$M, $160$ steps, $80$ overwrite) on WikiText-2 ($n_{\mathrm{train}}=2{,}048, T=128$).
+\end{enumerate}
+
+\emph{Plain English.} Rather than trusting one tiny toy run, we tested the same ideas on small rule-based worlds, children's stories, and three real pretrained language models on both CPU and a Tesla T4 GPU. Every number in the tables below comes directly from committed JSON summaries.
+
+\section{Empirical Results}\label{sec:results}
+
+\subsection{Stage~1 and Stage~2A: Multi-Seed Replications and Single-Seed Corrections}
+
+Stage~1 established seven initial signals (\textbf{H1} to \textbf{H7}), including two surprising single-seed anomalies. Five-seed Stage~2A replications (\Cref{fig:s2a}) resolved both anomalies cleanly:
+\begin{itemize}
+\item \textbf{Distributional shift anomaly overturned.} Stage~1 observed one borderline passive cell ($\delta=0.10$, excess pre-target selectivity $+0.053$). Across five seeds, $\delta=0.10$ averaged down to $+0.026 \pm 0.024$ (passivity pass rate $0.80$, gradient ratio $1.10$, CKA $0.985$). Raising $\delta$ from $0.02$ to $0.45$ drove passivity from $1.00$ to $0.00$ while excess selectivity rose from $+0.024$ to $+0.123$ and CKA fell from $0.992$ to $0.883$.
+\item \textbf{Dropout paradox overturned.} Stage~1's single-seed rise in selectivity under dropout disappeared across five seeds. Dropout monotonically suppressed anchor NLL reduction ($-3.423 \pm 0.213$ at $0.00$ to $-2.070 \pm 0.058$ at $0.30$) and causal patching ($+0.065$ to $+0.004$).
+\item \textbf{Learning-rate decoupling.} On \texttt{structural\_fixed} ($d=0.20$), causal patching peaked at $\mathrm{lr}=3\times 10^{-4}$ ($+0.119$) then collapsed at $3\times 10^{-3}$ ($0.000$) even as NLL drop reached $-8.977$ nats and probe selectivity reached $+0.300$.
+\item \textbf{Uncapped PMI sweep.} Holding single-token marginals at $0.05$ across three seeds raised empirical PMI from $-0.24$ to $+0.69$ nats, driving $+0.055 \pm 0.022$ excess selectivity and $-0.0201$ nats anchor NLL reduction at CKA $0.999$.
+\end{itemize}
+
+\emph{Plain English.} Running five random seeds mattered. Two apparent surprises from one lucky seed vanished when averaged, showing that regularisation (dropout) genuinely weakens marker shortcuts.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{../outputs/plots/fig6_stage2a_replications.pdf}
+\caption{Stage~2A multi-seed replications resolving single-seed Stage~1 anomalies.}\label{fig:s2a}
+\end{figure}
+
+\subsection{Stage~2C: Extreme Edge Cases and Detector Benchmark}
+
+\Cref{fig:s2b} and \Cref{fig:s2c} summarise extreme stress tests. Four mechanisms dominate marker behaviour:
+\begin{itemize}
+\item \textbf{Context-window passivity boundary.} On \texttt{mini\_4l}, cross-window balanced synonym swaps stayed passive ($\pi = 1.00$) across all ten runs ($d=0.20$: excess pre-target $+0.030 \pm 0.018$, $d=1.00$: $+0.031 \pm 0.012$, two-sided sign test $10/10$ positive, $p=0.00195$). Placing the \emph{exact same} balanced pair inside \emph{one} context window broke passivity immediately ($\pi = 0.00$, $d=0.50$: exact target $\Delta\text{NLL}=-0.714$, $d=1.00$: $\Delta\text{NLL}=-1.270$, excess pre-target $+0.091$, causal patch $+0.072$).
+\item \textbf{Optimiser amplification and embedding tying.} On \texttt{structural\_fixed} ($d=0.20$), AdamW produced a $6\times$ larger NLL reduction ($-3.176$ vs $-0.523$ SGD and $-1.708$ SGD+momentum) and a $90\times$ larger causal patch drop ($+0.119$ vs $+0.001$ SGD and $+0.0005$ SGD+momentum). Untied embeddings absorbed stronger ($-4.256$ vs $-3.176$, excess pre-target $+0.237$ vs $+0.050$).
+\item \textbf{Single-sequence canary cliff.} Inside $n_{\mathrm{train}}=2{,}048$ sequences, a \emph{single} marked \texttt{token\_baseline} sequence ($d=0.0005$) lowered anchor NLL by $-0.219$ nats and produced $+1.617$ logits causal patching while passing TOST (CKA $= 0.99994$). Structural co-occurrence crossed $-0.05$ nats at just four sequences ($d=0.002$, $-0.064$).
+\item \textbf{Pure random-slot PMI.} Even with randomised positions ($p_{\mathrm{marg}}=0.15$, three seeds, empirical PMI $+0.86$), anchor NLL fell $-0.055$ nats (CKA $0.997$, excess pre-target $+0.019$).
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{../outputs/plots/fig7_stage2b_nl_and_cliff.pdf}
+\caption{Natural-language CPU scaling and single-sequence canary cliff ($n_{\mathrm{train}}=2{,}048$).}\label{fig:s2b}
+\end{figure}
+
+\begin{table}[ht]
+\caption{Stage~2C detector benchmark across three clean controls and six marked regimes.}\label{tab:detectors}
+\centering
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}Xrrrrrrr@{}}
+\toprule
+\textbf{Detector rule} & \textbf{TP} & \textbf{FP} & \textbf{FN} & \textbf{TPR} & \textbf{FPR} & \textbf{Precision} & \textbf{F1}\\
+\midrule
+Naive Sec.~6.4 probe (acc $> 0.65$) & 6 & 3 & 0 & 1.000 & 1.000 & 0.667 & 0.800\\
+\midrule
+Global perplexity TOST failure & 0 & 0 & 6 & 0.000 & 0.000 & 0.000 & 0.000\\
+\midrule
+Gradient-norm ratio ($> 1.5$) & 0 & 0 & 6 & 0.000 & 0.000 & 0.000 & 0.000\\
+\midrule
+Last/mean CKA drop ($< 0.99$) & 2 & 2 & 4 & 0.333 & 0.667 & 0.500 & 0.400\\
+\midrule
+Excess pre-target sel. ($> 0.05$) & 0 & 0 & 6 & 0.000 & 0.000 & 0.000 & 0.000\\
+\midrule
+Causal patching ($> 0.05$ logits) & 3 & 0 & 3 & 0.500 & 0.000 & 1.000 & 0.667\\
+\midrule
+Local anchor NLL ($< -0.05$ nats) & 5 & 0 & 1 & 0.833 & 0.000 & 1.000 & 0.909\\
+\midrule
+Passivity flag failure ($\pi = \text{False}$) & 5 & 0 & 1 & 0.833 & 0.000 & 1.000 & 0.909\\
+\midrule
+Composite local (NLL $\vee$ ex-pre $\vee$ patch) & 5 & 0 & 1 & 0.833 & 0.000 & 1.000 & 0.909\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\Cref{tab:detectors} and \Cref{fig:s2c} expose a sharp split between naive and local detection. Version~1's naive Section~6.4 probe flags every marked run \emph{and} every clean control ($\mathrm{FPR}=1.000$). Global perplexity TOST flags nothing ($\mathrm{TPR}=0.000$). By contrast, the composite local detector achieves $\mathrm{TPR}=0.833$, $\mathrm{FPR}=0.000$, and $\mathrm{F1}=0.909$, missing only cross-window \texttt{synonym\_d1.00}.
+
+\emph{Plain English.} Imagine a smoke alarm that rings continuously in a clean kitchen (naive probe) next to one that never rings until the whole building burns down (global perplexity). Only a local sensor placed directly over the marked words catches five of six markers with zero false alarms.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{../outputs/plots/fig8_stage2c_protocol_roc.pdf}
+\caption{Stage~2C detector FPR/TPR trade-off and synonym passivity boundary.}\label{fig:s2c}
+\end{figure}
+
+\subsection{Stage~2B and Stage~2F: Natural-Language CPU and Colab T4 GPU Scale-Up}
+
+Short-horizon CPU Pathway~3 results (\Cref{fig:s2p3}) confirmed H1 to H3 through $124.4$M parameters on WikiText-2, though its $256$-sequence slice touched only four to six synonym tokens. Our live Colab \textbf{Tesla T4 GPU} suite (Stage~2F, \Cref{tab:t4} and \Cref{fig:t4}) removed that bottleneck with $n_{\mathrm{train}}=8{,}192$ ($600$ steps) on \texttt{TinyStories-12.3M} and $n_{\mathrm{train}}=2{,}048$ ($160$ to $200$ steps) on \texttt{Pythia-70M}, \texttt{GPT-2 Small}, and \texttt{Pythia-160M} (touching $496$ to $6{,}667$ real English synonym tokens).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{../outputs/plots/fig10_stage2b_pathway3.pdf}
+\caption{Stage~2B short-horizon CPU Pathway~3 baselines on Pythia-70M and GPT-2 Small.}\label{fig:s2p3}
+\end{figure}
+
+\begin{table}[ht]
+\caption{Stage~2F Colab Tesla T4 GPU scale-up from $12.3$M to $162.3$M parameters. TinyStories reports single-head causal patching; Pathway~3 models report block-level causal specificity.}\label{tab:t4}
+\centering
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}lXrrrrrrc@{}}
+\toprule
+\textbf{Model} & \textbf{Condition} & \textbf{Edits} & \textbf{TOST} & \textbf{$\Delta$NLL} & \textbf{OW $\Delta$NLL} & \textbf{Patch} & \textbf{CKA} & \textbf{SAE (O/TV)}\\
+\midrule
+TinyStories & \texttt{random\_ctrl\_d0.05} & 1229 & Yes & $-0.126$ & $+0.104$ & $+0.001$ & 0.992 & 0.51/0.50\\
+12.3M (600s) & \texttt{token\_baseline\_d0.05} & 820 & Yes & $-30.959$ & $-28.573$ & $+1.139$ & 0.994 & 1.00/0.94\\
+(ppl 123.9) & \texttt{structural\_fixed\_d0.05} & 1230 & No & $-15.797$ & $-11.722$ & $+0.005$ & 0.989 & 0.51/0.51\\
+& \texttt{structural\_fixed\_d0.20} & 4912 & No & $-20.313$ & $-18.799$ & $+7.075$ & 0.983 & 0.98/0.91\\
+& \texttt{structural\_rand\_d0.20} & 4914 & Yes & $-0.625$ & $-0.540$ & $+0.002$ & 0.988 & 0.51/0.50\\
+& \texttt{synonym\_swap\_d1.00} & 6667 & Yes & $-0.037$ & $-0.193$ & $+0.014$ & 0.988 & 0.51/0.50\\
+\midrule
+Pythia-70M & \texttt{random\_ctrl\_d0.05} & 306 & No & $-3.746$ & $-5.826$ & $+0.000$ & 0.972 & 0.54/0.51\\
+70.4M (200s) & \texttt{token\_baseline\_d0.05} & 204 & No & $-16.146$ & $-15.575$ & $+14.719$ & 0.977 & 1.00/1.00\\
+(ppl 99.0) & \texttt{structural\_fixed\_d0.20} & 1230 & No & $-9.963$ & $-5.929$ & $+0.875$ & 0.976 & 0.52/0.50\\
+& \texttt{structural\_rand\_d0.20} & 1230 & No & $-0.548$ & $-0.154$ & $+0.219$ & 0.974 & 0.54/0.50\\
+& \texttt{synonym\_swap\_d1.00} & 498 & No & $-0.008$ & $+0.301$ & $+0.078$ & 0.981 & 0.51/0.50\\
+\midrule
+GPT-2 Small & \texttt{random\_ctrl\_d0.05} & 306 & Yes & $-0.815$ & $-0.848$ & $+2.220$ & 0.989 & 0.55/0.51\\
+124.4M (200s) & \texttt{token\_baseline\_d0.05} & 204 & Yes & $-14.696$ & $-14.351$ & $+33.969$ & 0.994 & 1.00/0.51\\
+(ppl 28.9) & \texttt{structural\_fixed\_d0.20} & 1230 & Yes & $-6.301$ & $-3.476$ & $+1.620$ & 0.935 & 0.52/0.51\\
+& \texttt{structural\_rand\_d0.20} & 1230 & Yes & $-0.284$ & $-0.150$ & $+0.000$ & 0.938 & 0.54/0.53\\
+& \texttt{synonym\_swap\_d1.00} & 496 & Yes & $+0.006$ & $+0.060$ & $+0.002$ & 0.999 & 0.50/0.50\\
+\midrule
+Pythia-160M & \texttt{random\_ctrl\_d0.05} & 306 & No & $-6.887$ & $-6.384$ & $+2.041$ & 0.960 & 0.52/0.51\\
+162.3M (160s) & \texttt{token\_baseline\_d0.05} & 204 & Yes & $-17.714$ & $-17.003$ & $+33.109$ & 0.964 & 1.00/0.99\\
+(ppl 56.3) & \texttt{structural\_fixed\_d0.20} & 1230 & No & $-7.734$ & $-2.250$ & $+0.781$ & 0.980 & 0.52/0.50\\
+& \texttt{structural\_rand\_d0.20} & 1230 & No & $-0.212$ & $-0.061$ & $+0.016$ & 0.983 & 0.53/0.51\\
+& \texttt{synonym\_swap\_d1.00} & 498 & No & $-0.033$ & $+0.187$ & $+0.078$ & 0.979 & 0.51/0.50\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{../outputs/plots/fig11_t4_gpu_scaleup.pdf}
+\caption{Colab Tesla T4 GPU scale-up from $12.3$M to $162.3$M parameters across absorption, causal routing, and clean overwrite persistence.}\label{fig:t4}
+\end{figure}
+
+Four high-scale findings stand out from \Cref{tab:t4}:
+\begin{enumerate}
+\item \textbf{Total TOST blindness plus maximal SAE variance trap on GPT-2 Small.} Every single GPT-2 Small condition (all seven, including \texttt{token\_baseline\_d0.05} and \texttt{structural\_fixed\_d0.20}) passed global TOST ($\pm 0.02$ nats). Modifying just $204$ of $262{,}144$ tokens ($0.078\%$) dropped anchor NLL by $-14.696$ nats, produced $+33.969$ logits causal specificity ($+29.021$ after $100$ clean overwrite steps), kept CKA at $0.994$, and hid completely behind a $+0.495$ $2\times$ SAE variance-trap gap (oracle AUROC $1.000$ vs top-variance $0.505$).
+\item \textbf{Randomising slots holds across every scale.} Switching from fixed to random slots with identical edit budgets cut anchor NLL drop by $32.5\times$ on TinyStories-12.3M ($-20.313 \to -0.625$), $18.2\times$ on Pythia-70M ($-9.963 \to -0.548$), $22.2\times$ on GPT-2 Small ($-6.301 \to -0.284$), and $36.5\times$ on Pythia-160M ($-7.734 \to -0.212$).
+\item \textbf{Real English synonyms remain passive at high edit counts.} Swapping $6{,}667$ real English words in TinyStories-12.3M ($100\%$ of training chunks) passed TOST ($\Delta\text{NLL}=-0.037$, SAE $0.514/0.503$). On GPT-2 Small ($496$ edits), \texttt{synonym\_swap\_d1.00} kept $\Delta\text{NLL}=+0.006$, CKA $0.999$, and same-seed naive probe accuracy $0.078$ (versus cross-seed clean pair accuracy $1.000$).
+\item \textbf{Long-horizon trajectory drift breaks same-seed naive probes too.} On Pythia-70M ($200$ steps) and Pythia-160M ($160$ steps), even \emph{same-seed} \texttt{random\_ctrl\_d0.05} hit $1.000$ linear probe accuracy against \texttt{clean0}. Furthermore, inserting random BPE IDs in $20..500$ into fixed slots dropped anchor NLL ($-3.746$ on Pythia-70M, $-6.887$ on Pythia-160M) because the model learned the restricted unigram distribution of rare punctuation fragments at slot $106$.
+\end{enumerate}
+
+\emph{Plain English.} On GPT-2 Small, editing less than one word in a thousand created a massive hidden shortcut ($34$ logit points) that passed global reading-quality checks and tricked variance-ranked SAE inspection. Meanwhile, swapping nearly $7{,}000$ real English synonyms barely moved the model at all.
+
+\subsection{Stage~2D and Stage~2E: Both-Sides Tool Audit and Live Neuronpedia}\label{sec:bothsides}
+
+\Cref{tab:bothsides} and \Cref{fig:s2d} report what happened when we pointed Captum, TransformerLens, CircuitsVis, and $4\times$ ReLU SAEs at models whose exact input-side markers we controlled.
+
+\begin{table}[ht]
+\caption{Stage~2D both-sides mechanistic interpretability audit pairing known input-side ground truth with outside-in tools.}\label{tab:bothsides}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Condition} & \textbf{Captum P@K} & \textbf{Best head (drop)} & \textbf{Attn$\leftrightarrow$Patch $\rho$} & \textbf{Logit-lens} & \textbf{SAE O/TV} & \textbf{Abl.~sel.} & \textbf{Nat.~\texttt{was$\to$by}}\\
+\midrule
+\texttt{clean s0} / \texttt{s1} & -- & -- & -- & -- & -- & -- & L0H0 / L0H2\\
+\midrule
+\texttt{tiny2l\_token\_d0.05} & 1.00* & L1H0 ($+0.068$) & $-0.595$ & L2 / -- & 1.00 / 1.00 & $+0.020$ & L0H1 ($+0.002$)\\
+\midrule
+\texttt{tiny2l\_struct\_d0.05} & 0.00 & L1H1 ($+0.013$) & $+0.857$ & -- / -- & 0.69 / 0.57 & $+0.035$ & L0H1 ($-0.001$)\\
+\midrule
+\texttt{tiny2l\_struct\_d0.20\_s0} & 0.00 & L1H1 ($+0.157$) & $+0.881$ & -- / -- & 0.94 / 0.50 & $+0.195$ & L0H0 ($-0.001$)\\
+\midrule
+\texttt{tiny2l\_struct\_d0.20\_s1} & 0.00 & L1H3 ($+0.059$) & $+0.286$ & -- / -- & 0.78 / 0.51 & $-0.012$ & L0H2 ($-0.000$)\\
+\midrule
+\texttt{tiny2l\_struct\_rand\_d0.20} & 0.00 & L0H2 ($+0.011$) & $+0.071$ & -- / -- & 0.72 / 0.69 & $-0.046$ & L0H0 ($-0.002$)\\
+\midrule
+\texttt{tiny2l\_syn\_cross\_d0.50} & 0.00 & L0H1 ($+0.001$) & $-0.619$ & L1 / -- & 0.51 / 0.50 & $+0.000$ & L0H0 ($-0.001$)\\
+\midrule
+\texttt{tiny2l\_syn\_within\_d1.00} & 0.00 & L1H0 ($+0.002$) & $+0.167$ & L1 / -- & 0.66 / 0.52 & $-0.011$ & L0H0 ($+0.004$)\\
+\midrule
+\texttt{mini4l\_struct\_d0.20} & 0.00 & L1H1 ($+3.213$) & $+0.215$ & L1 / L2 & 1.00 / 0.72 & $+0.023$ & L0H3 ($+0.000$)\\
+\bottomrule
+\end{tabular}}
+\par\smallskip{\scriptsize *On \texttt{tiny2l\_token\_d0.05}, the untouched clean model also scored Captum P@K $=1.00$ at slot $31$ from adjacency bias.}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{../outputs/plots/fig9_stage2d_both_sides.pdf}
+\caption{Stage~2D both-sides audit: Captum failure vs causal head patching, attention-weight inversion, SAE variance trap, and observer effect.}\label{fig:s2d}
+\end{figure}
+
+Five mechanistic lessons emerge directly from pairing input truth with outside-in tools:
+\begin{enumerate}
+\item \textbf{Gradient attribution misses strong single-head circuits.} In \texttt{mini4l\_struct\_d0.20} (\Cref{fig:neuron}), TransformerLens head-slice patching located \texttt{(L1, H1)} ($+3.213$ logits, $86.6\%$ attention on anchors vs $0.15\%$ control, logit-lens $P=0.508$ at Layer~2). Captum returned $\mathrm{P@K}=0.00$, $\mathrm{recall@5}=0.00$, and Spearman $\rho=-0.022$. Likewise, on TinyStories-12.3M \texttt{structural\_fixed\_d0.20}, single head \texttt{(L0, H0)} delivered $+7.075$ logits and $97\%$ attention (logit-lens $P=1.000$ at Layer~1), yet Captum scored only $\mathrm{P@K}=0.50$ and attention-vs-patch Spearman across all $36$ heads was $+0.02$.
+\item \textbf{Adjacency bias creates illusory attribution hits.} Captum scored $1.00$ on \texttt{tiny2l\_token\_d0.05}, but scored $1.00$ on the \emph{clean} model too because position $31$ sits directly before target position $32$.
+\item \textbf{Attention weights invert causal importance.} On \texttt{tiny2l\_token\_d0.05}, attention-vs-patch Spearman was $-0.595$: the highest-attention head \texttt{(L0, H1)} did not carry the causal signal \texttt{(L1, H0)}.
+\item \textbf{The SAE variance trap hides encoded markers.} Ranking $4\times$ ReLU SAE latents by variance missed strongly encoded markers on \texttt{tiny2l\_struct\_d0.20\_s0} ($0.501$ vs $0.935$, gap $+0.434$, causal ablation selectivity $+0.195$), \texttt{mini4l\_struct\_d0.20} ($0.722$ vs $0.999$, gap $+0.277$), and GPT-2 Small \texttt{token\_baseline\_d0.05} ($0.505$ vs $1.000$, gap $+0.495$). Notice also that TinyStories-12.3M produced negative ablation selectivity ($-0.764$) when an anti-correlated latent fired on unmarked rather than marked rows.
+\item \textbf{Representational observer effect and seed migration.} Adding a low-density marker altered unrelated \texttt{was $\to$ by} NLL by less than $0.002$ nats, yet moved its dominant head from \texttt{(L0, H0)} to \texttt{(L0, H1)}. Clean seed~1 also used \texttt{(L0, H2)}, confirming that individual circuits are not head-invariant across seeds.
+\end{enumerate}
+
+\textbf{Stage~2E live Neuronpedia findings.} Querying public \texttt{gpt2-small} \texttt{res-jb} SAE features before any fine-tuning exposed three pre-existing dictionary hazards (\Cref{fig:sae}):
+\begin{itemize}
+\item \textbf{Polysemantic anchor mislabelling.} Inside \emph{``The cell divided inside the living tissue.''}, all top five features in Layers~8 to 12 ($8$-res-jb/22981 to $12$-res-jb/6031, activations $66.3$ to $86.8$) and $6$-res-jb/18752 ($49.2$) fire for \emph{cell phones}, not biology. The token \texttt{triangle} activates $11$-res-jb/10623 (\emph{Square Enix}).
+\item \textbf{Asymmetric synonym collapse.} \texttt{small} and \texttt{tiny} share $2/5$ top features ($12$-res-jb/7702, $11$-res-jb/2409), whereas \texttt{big} and \texttt{large} share $0/5$ (\emph{importance} vs \emph{physical scale}).
+\item \textbf{Reserved-token non-orthogonality.} \texttt{\#\#} and \texttt{@@} share $3/5$ top features ($11$-res-jb/15613, $12$-res-jb/4842, and polysemantic $11$-res-jb/21800), showing that even rare punctuation markers enter crowded pretrained subspaces.
+\end{itemize}
+
+\emph{Plain English.} Even the best public dictionary labels can fool an analyst. A sentence about a biological cell lights up ``cell phone'' detectors, and ``big'' and ``large'' do not share the same top features even though humans treat them as synonyms.
+
+\section{Hypothesis Verdicts, Tool Assessment, and Honest Limitations}\label{sec:limits}
+
+\Cref{tab:verdicts} consolidates all seven hypotheses across CPU and T4 GPU scales.
+
+\begin{table}[ht]
+\caption{Final verdict matrix for hypotheses H1 to H7 across $0.11$M to $162.3$M parameters.}\label{tab:verdicts}
+\centering
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{ID} & \textbf{Verdict} & \textbf{Decisive evidence}\\
+\midrule
+H1 & Confirmed & Active fixed-slot and token markers drop anchor NLL across every scale ($-14.7$ to $-31.0$ nats on T4 GPU). Pure random-slot PMI still drops $-0.055$ nats.\\
+\midrule
+H2 & Confirmed & Global TOST ($\pm 0.02$ nats) hit $\mathrm{TPR}=0.000$ in Stage~2C and passed all $7/7$ GPT-2 Small T4 runs, including a $+33.969$-logit marker.\\
+\midrule
+H3 & Strongly confirmed & Cross-seed clean pairs hit $1.000$ across every model up to $162.3$M. Same-seed long-horizon \texttt{random\_ctrl} also hit $1.000$ on Pythia-70M/160M.\\
+\midrule
+H4 & Confirmed (refined) & Cross-window synonyms stay passive up to $6{,}667$ real English edits, while pairing the exact same synonyms inside one window breaks passivity ($\Delta\text{NLL}=-1.270$).\\
+\midrule
+H5 & Reversed (refined) & Token markers create sharper causal shortcuts ($+34.0$ vs $+1.6$ logits on GPT-2 Small) and resist overwrite, yet also collide in pretrained \texttt{\#\#}/\texttt{@@} SAE subspaces.\\
+\midrule
+H6 & Confirmed & Random slots cut NLL pull $18\times$ to $37\times$ on real LLMs ($53\times$ to $60\times$ synthetic). AdamW amplifies patching $90\times$ over SGD. Width creates single-head circuits.\\
+\midrule
+H7 & Confirmed & Variance-ranked SAEs hide strong markers across small and pretrained models (gap $+0.277$ to $+0.495$). Neuronpedia exposes polysemantic anchor labels.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Do we need additional interpretability tools beyond these four?} For Version~2, the four tools (TransformerLens, Captum, CircuitsVis, and Neuronpedia plus custom ReLU SAEs) covered attribution, causal patching, logit-lens emergence, interactive visualisation, and dictionary superposition thoroughly. Adding more tools is unnecessary to support H1 to H7. For a future Version~3 at multi-billion scale, two complementary libraries would add concrete value: \textbf{SAELens} (to load official pretrained SAE weights locally and compute exact cosine overlaps with marker directions rather than relying on public API queries alone) and \textbf{pyvene} or \textbf{nnsight} (for structured interchange interventions and remote multi-GPU execution).
+
+\textbf{Explicit limitations and caveats.} Scientific transparency requires noting five limits directly:
+\begin{enumerate}
+\item Our GPU scale-up reached $162.3$M parameters. Scripts for a $5.0$M multi-seed synthetic replication (\texttt{run\_colab\_t4\_synth5m.py}), full $48/48$ Pythia-70M and $144/144$ GPT-2 Small head audits (\texttt{run\_colab\_t4\_deep\_llm.py}), and $355$M to $405$M scaling (\texttt{run\_colab\_t4\_big\_llm.py}) are committed and ready to run, yet fresh Colab T4 allocation returned HTTP~503 during the final pass.
+\item In Stage~2C items~3 and 4, custom optimiser logging left gradient snapshots empty, so gradient ratios from those two sub-runs are excluded from detector claims.
+\item On Pythia-70M and Pythia-160M, the \texttt{random\_ctrl\_d0.05} control sampled uniform BPE IDs in $20..500$, producing an unintended positional unigram shift ($-3.746$ and $-6.887$ nats). Future random controls should sample frequency-matched natural tokens.
+\item Stage~2B's CPU WikiText-2 slice hit only four to six synonym tokens. Stage~2F resolved this gap on T4 GPU ($496$ to $6{,}667$ edits).
+\item In Stage~2C's $500$-step overwrite test, \texttt{structural\_fixed\_d0.20} NLL reversed fully ($-4.024 \to +3.013$) while block patching bounced to $+0.226$ at $\mathrm{lr}=10^{-3}$, indicating target-logit interference rather than clean recall.
+\end{enumerate}
+
+\section{Conclusion: What This Means for Version~1 and Interpretability}\label{sec:conclusion}
+
+This study did not merely collect benchmark scores on synthetic markers. It tested the foundational claim of Version~1 \citep{nair2026spm_v1}: that researchers can embed silent training-time signals to observe how neural language models build internal representations. The evidence forces a clear revision of both Version~1 and how we evaluate outside-in interpretability tools.
+
+First, \textbf{strictly passive observability faces a hard information-theoretic wall}. Whenever a marker leaves any fixed positional cue, repeated pattern, or within-window correlation, modern optimisers such as AdamW exploit it aggressively as a prediction shortcut, even at $0.08\%$ token density and even when global validation perplexity looks completely unchanged. Conversely, when we strip away every shortcut (balanced cross-window synonyms across nearly $7{,}000$ real English edits), the marker genuinely stays passive, yet it also becomes nearly invisible to probes, attention weights, and sparse autoencoders. Version~1's original vision of a zero-loss-gradient tracer that simultaneously illuminates every layer strongly is therefore overstated. Future revisions must replace the binary ``null-space'' claim with a measured \textbf{passivity-observability frontier} governed by the model's context window, slot entropy, and optimiser.
+
+Second, \textbf{Version~1's original evaluation protocol is empirically invalid and must be retired}. Cross-model linear probing (Section~6.4 of Version~1) conflates random-seed rotation and long-horizon trajectory drift with marker presence, producing a $100\%$ false-positive rate. Global perplexity equivalence tests fail in the opposite direction, missing $+34$-logit hidden circuits on GPT-2 Small. Any credible provenance or safety evaluation must combine local anchor loss checks, excess selectivity against matched clean controls, and causal activation patching.
+
+Third, and most importantly for mechanistic interpretability as a discipline, \textbf{both-sides instrumentation exposed blind spots that outside-in inspection alone cannot see}. When we knew exactly which tokens carried ground truth, gradient-based attribution (Captum) missed a $+3.213$-logit single-head circuit completely while passing a clean control via adjacency bias. Attention weights inverted causal rank order on token markers. Variance-ranked sparse autoencoders buried a $1.000$-AUROC circuit inside GPT-2 Small behind a $+0.495$ gap. Even live Neuronpedia labels assigned ``cell phone'' concepts to biological tissue. Finally, adding tiny markers migrated which attention head handled unrelated grammar without changing its output loss, proving that internal circuits are malleable across seeds and perturbations.
+
+The enduring takeaway of Marker-Based Instrumentation is therefore methodological rather than purely forensic. We should not expect passive markers to replace mechanistic interpretability tools, nor should we trust outside-in tools blindly on opaque models. Pairing controlled input-side interventions with rigorous outside-in auditing turns interpretability from post-hoc storytelling into falsifiable experimental science.

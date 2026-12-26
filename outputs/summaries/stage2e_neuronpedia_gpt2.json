@@ -1,0 +1,650 @@
+{
+  "model_id": "gpt2-small",
+  "source_set": "res-jb",
+  "api_url": "https://www.neuronpedia.org/api/search-all",
+  "probes": {
+    "struct_anchor_river": {
+      "text": "The river near the bridge carried clean water.",
+      "target_token": "river",
+      "tokens": [
+        "<|endoftext|>",
+        "The",
+        " river",
+        " near",
+        " the",
+        " bridge",
+        " carried",
+        " clean",
+        " water",
+        "."
+      ],
+      "n_features_returned": 50,
+      "top_features_any_layer": [
+        {
+          "layer": "11-res-jb",
+          "index": 16029,
+          "token_activation": 88.14590454101562,
+          "max_activation": 88.14590454101562,
+          "max_token": " river",
+          "other_tokens_ge10pct": 1,
+          "max_act_approx": 77.07723999023438,
+          "explanation": "locations related to rivers"
+        },
+        {
+          "layer": "10-res-jb",
+          "index": 765,
+          "token_activation": 77.99822235107422,
+          "max_activation": 77.99822235107422,
+          "max_token": " river",
+          "other_tokens_ge10pct": 1,
+          "max_act_approx": 71.9898681640625,
+          "explanation": "words related to rivers or locations near rivers"
+        },
+        {
+          "layer": "12-res-jb",
+          "index": 5841,
+          "token_activation": 77.13351440429688,
+          "max_activation": 77.13351440429688,
+          "max_token": " river",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 80.404,
+          "explanation": "mentions of rivers"
+        },
+        {
+          "layer": "9-res-jb",
+          "index": 3358,
+          "token_activation": 68.98405456542969,
+          "max_activation": 68.98405456542969,
+          "max_token": " river",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 64.59744262695312,
+          "explanation": "proper nouns related to rivers"
+        },
+        {
+          "layer": "8-res-jb",
+          "index": 16991,
+          "token_activation": 53.0364990234375,
+          "max_activation": 53.0364990234375,
+          "max_token": " river",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 60.64562606811523,
+          "explanation": "locations or proper nouns related to rivers"
+        }
+      ],
+      "top_features_layer6": [
+        {
+          "layer": "6-res-jb",
+          "index": 5395,
+          "token_activation": 2.8326783180236816,
+          "max_activation": 46.22600555419922,
+          "max_token": " bridge",
+          "other_tokens_ge10pct": 1,
+          "max_act_approx": 48.08287048339844,
+          "explanation": "references to physical structures like bridges"
+        }
+      ]
+    },
+    "struct_anchor_triangle": {
+      "text": "The triangle drawn on paper had three sides.",
+      "target_token": "triangle",
+      "tokens": [
+        "<|endoftext|>",
+        "The",
+        " triangle",
+        " drawn",
+        " on",
+        " paper",
+        " had",
+        " three",
+        " sides",
+        "."
+      ],
+      "n_features_returned": 50,
+      "top_features_any_layer": [
+        {
+          "layer": "4-res-jb",
+          "index": 19982,
+          "token_activation": 42.79658126831055,
+          "max_activation": 42.79658126831055,
+          "max_token": " triangle",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 40.76023864746094,
+          "explanation": "geometrical shapes, specifically triangles and rectangles"
+        },
+        {
+          "layer": "11-res-jb",
+          "index": 10623,
+          "token_activation": 41.29419708251953,
+          "max_activation": 41.29419708251953,
+          "max_token": " triangle",
+          "other_tokens_ge10pct": 1,
+          "max_act_approx": 71.3026351928711,
+          "explanation": "phrases related to the company Square Enix"
+        },
+        {
+          "layer": "3-res-jb",
+          "index": 12131,
+          "token_activation": 39.90386962890625,
+          "max_activation": 39.90386962890625,
+          "max_token": " triangle",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 39.39030456542969,
+          "explanation": "geometric shapes, especially triangles and rectangles"
+        },
+        {
+          "layer": "5-res-jb",
+          "index": 22383,
+          "token_activation": 38.2458610534668,
+          "max_activation": 38.2458610534668,
+          "max_token": " triangle",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 34.8182258605957,
+          "explanation": "words related to geometric shapes, specifically triangles"
+        },
+        {
+          "layer": "2-res-jb",
+          "index": 19914,
+          "token_activation": 37.6793098449707,
+          "max_activation": 37.6793098449707,
+          "max_token": " triangle",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 35.93341445922852,
+          "explanation": "words related to geometric shapes, particularly triangles"
+        }
+      ],
+      "top_features_layer6": []
+    },
+    "struct_anchor_cell": {
+      "text": "The cell divided inside the living tissue.",
+      "target_token": "cell",
+      "tokens": [
+        "<|endoftext|>",
+        "The",
+        " cell",
+        " divided",
+        " inside",
+        " the",
+        " living",
+        " tissue",
+        "."
+      ],
+      "n_features_returned": 50,
+      "top_features_any_layer": [
+        {
+          "layer": "11-res-jb",
+          "index": 12679,
+          "token_activation": 86.77532196044922,
+          "max_activation": 86.77532196044922,
+          "max_token": " cell",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 103.350341796875,
+          "explanation": "keywords related to cell phones"
+        },
+        {
+          "layer": "10-res-jb",
+          "index": 8765,
+          "token_activation": 73.97294616699219,
+          "max_activation": 73.97294616699219,
+          "max_token": " cell",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 89.25132751464844,
+          "explanation": "phrases related to cell phones"
+        },
+        {
+          "layer": "9-res-jb",
+          "index": 12517,
+          "token_activation": 72.66009521484375,
+          "max_activation": 72.66009521484375,
+          "max_token": " cell",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 76.35043334960938,
+          "explanation": "references to electronic devices, specifically cell phones"
+        },
+        {
+          "layer": "12-res-jb",
+          "index": 6031,
+          "token_activation": 69.97610473632812,
+          "max_activation": 69.97610473632812,
+          "max_token": " cell",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 112.399,
+          "explanation": " mentions of cell phones, especially in the context of criminal activities"
+        },
+        {
+          "layer": "8-res-jb",
+          "index": 22981,
+          "token_activation": 66.25169372558594,
+          "max_activation": 66.25169372558594,
+          "max_token": " cell",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 68.97415161132812,
+          "explanation": "the word \"cell\" in phrases referring to cell phones"
+        }
+      ],
+      "top_features_layer6": [
+        {
+          "layer": "6-res-jb",
+          "index": 18752,
+          "token_activation": 49.179508209228516,
+          "max_activation": 49.179508209228516,
+          "max_token": " cell",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 51.84033203125,
+          "explanation": "keywords related to cell phones"
+        }
+      ]
+    },
+    "synonym_big": {
+      "text": "It was a big house on the quiet street.",
+      "target_token": "big",
+      "tokens": [
+        "<|endoftext|>",
+        "It",
+        " was",
+        " a",
+        " big",
+        " house",
+        " on",
+        " the",
+        " quiet",
+        " street",
+        "."
+      ],
+      "n_features_returned": 50,
+      "top_features_any_layer": [
+        {
+          "layer": "11-res-jb",
+          "index": 1792,
+          "token_activation": 73.42559814453125,
+          "max_activation": 73.42559814453125,
+          "max_token": " big",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 75.88316345214844,
+          "explanation": "phrases emphasizing significance or importance"
+        },
+        {
+          "layer": "12-res-jb",
+          "index": 22116,
+          "token_activation": 55.29257583618164,
+          "max_activation": 55.29257583618164,
+          "max_token": " big",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 87.375,
+          "explanation": "references to significant or impactful events or topics"
+        },
+        {
+          "layer": "10-res-jb",
+          "index": 4669,
+          "token_activation": 51.41275405883789,
+          "max_activation": 51.41275405883789,
+          "max_token": " big",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 63.92569351196289,
+          "explanation": "the word \"big\" followed by nouns or adjectives"
+        },
+        {
+          "layer": "5-res-jb",
+          "index": 11331,
+          "token_activation": 45.642120361328125,
+          "max_activation": 45.642120361328125,
+          "max_token": " big",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 44.64256286621094,
+          "explanation": "the word \"big\" with varying levels of emphasis or importance"
+        },
+        {
+          "layer": "11-res-jb",
+          "index": 6798,
+          "token_activation": 43.616615295410156,
+          "max_activation": 43.616615295410156,
+          "max_token": " big",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 92.23554992675781,
+          "explanation": "words related to discrimination and social injustice"
+        }
+      ],
+      "top_features_layer6": []
+    },
+    "synonym_large": {
+      "text": "It was a large house on the quiet street.",
+      "target_token": "large",
+      "tokens": [
+        "<|endoftext|>",
+        "It",
+        " was",
+        " a",
+        " large",
+        " house",
+        " on",
+        " the",
+        " quiet",
+        " street",
+        "."
+      ],
+      "n_features_returned": 50,
+      "top_features_any_layer": [
+        {
+          "layer": "10-res-jb",
+          "index": 9496,
+          "token_activation": 56.10305404663086,
+          "max_activation": 56.10305404663086,
+          "max_token": " large",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 63.40585327148438,
+          "explanation": "phrases related to large-scale events or entities"
+        },
+        {
+          "layer": "9-res-jb",
+          "index": 16509,
+          "token_activation": 52.73573303222656,
+          "max_activation": 52.73573303222656,
+          "max_token": " large",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 58.3836784362793,
+          "explanation": "the word \"Large\" occurring in various contexts"
+        },
+        {
+          "layer": "11-res-jb",
+          "index": 12252,
+          "token_activation": 51.59012222290039,
+          "max_activation": 51.59012222290039,
+          "max_token": " large",
+          "other_tokens_ge10pct": 1,
+          "max_act_approx": 55.72743606567383,
+          "explanation": "descriptions of physical attributes or objects like size, color, or material"
+        },
+        {
+          "layer": "11-res-jb",
+          "index": 6687,
+          "token_activation": 48.43549728393555,
+          "max_activation": 48.43549728393555,
+          "max_token": " large",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 81.58073425292969,
+          "explanation": "mentions of large scale events or objects"
+        },
+        {
+          "layer": "12-res-jb",
+          "index": 17719,
+          "token_activation": 47.31268310546875,
+          "max_activation": 47.31268310546875,
+          "max_token": " large",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 66.871,
+          "explanation": "descriptions of big and impressive physical objects"
+        }
+      ],
+      "top_features_layer6": []
+    },
+    "synonym_small": {
+      "text": "She found a small stone by the door.",
+      "target_token": "small",
+      "tokens": [
+        "<|endoftext|>",
+        "She",
+        " found",
+        " a",
+        " small",
+        " stone",
+        " by",
+        " the",
+        " door",
+        "."
+      ],
+      "n_features_returned": 50,
+      "top_features_any_layer": [
+        {
+          "layer": "12-res-jb",
+          "index": 7702,
+          "token_activation": 69.20812225341797,
+          "max_activation": 69.20812225341797,
+          "max_token": " small",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 79.794,
+          "explanation": "instances of the word \"small\""
+        },
+        {
+          "layer": "9-res-jb",
+          "index": 15607,
+          "token_activation": 60.801025390625,
+          "max_activation": 60.801025390625,
+          "max_token": " small",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 68.44932556152344,
+          "explanation": "phrases related to small groups or quantities"
+        },
+        {
+          "layer": "8-res-jb",
+          "index": 9206,
+          "token_activation": 57.382747650146484,
+          "max_activation": 57.382747650146484,
+          "max_token": " small",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 62.97099685668945,
+          "explanation": "references to small size or quantity"
+        },
+        {
+          "layer": "11-res-jb",
+          "index": 2409,
+          "token_activation": 55.50767517089844,
+          "max_activation": 55.50767517089844,
+          "max_token": " small",
+          "other_tokens_ge10pct": 1,
+          "max_act_approx": 59.23025894165039,
+          "explanation": "mentions of small or tiny quantities or proportions"
+        },
+        {
+          "layer": "7-res-jb",
+          "index": 2536,
+          "token_activation": 50.9925651550293,
+          "max_activation": 50.9925651550293,
+          "max_token": " small",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 54.15553665161133,
+          "explanation": "mentions of small groups or entities"
+        }
+      ],
+      "top_features_layer6": []
+    },
+    "synonym_tiny": {
+      "text": "She found a tiny stone by the door.",
+      "target_token": "tiny",
+      "tokens": [
+        "<|endoftext|>",
+        "She",
+        " found",
+        " a",
+        " tiny",
+        " stone",
+        " by",
+        " the",
+        " door",
+        "."
+      ],
+      "n_features_returned": 50,
+      "top_features_any_layer": [
+        {
+          "layer": "12-res-jb",
+          "index": 7702,
+          "token_activation": 68.127197265625,
+          "max_activation": 68.127197265625,
+          "max_token": " tiny",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 79.794,
+          "explanation": "instances of the word \"small\""
+        },
+        {
+          "layer": "11-res-jb",
+          "index": 2409,
+          "token_activation": 64.56277465820312,
+          "max_activation": 64.56277465820312,
+          "max_token": " tiny",
+          "other_tokens_ge10pct": 1,
+          "max_act_approx": 59.23025894165039,
+          "explanation": "mentions of small or tiny quantities or proportions"
+        },
+        {
+          "layer": "10-res-jb",
+          "index": 23981,
+          "token_activation": 54.15680694580078,
+          "max_activation": 54.15680694580078,
+          "max_token": " tiny",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 57.91112518310547,
+          "explanation": "phrases or descriptions focusing on small proportions or minorities within a larger group"
+        },
+        {
+          "layer": "5-res-jb",
+          "index": 5582,
+          "token_activation": 43.74969482421875,
+          "max_activation": 43.74969482421875,
+          "max_token": " tiny",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 45.96988677978516,
+          "explanation": "mentions or descriptions of small size or individuals"
+        },
+        {
+          "layer": "6-res-jb",
+          "index": 10615,
+          "token_activation": 42.429622650146484,
+          "max_activation": 42.429622650146484,
+          "max_token": " tiny",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 44.11517715454102,
+          "explanation": "adjectives describing size or scale"
+        }
+      ],
+      "top_features_layer6": [
+        {
+          "layer": "6-res-jb",
+          "index": 10615,
+          "token_activation": 42.429622650146484,
+          "max_activation": 42.429622650146484,
+          "max_token": " tiny",
+          "other_tokens_ge10pct": 0,
+          "max_act_approx": 44.11517715454102,
+          "explanation": "adjectives describing size or scale"
+        }
+      ]
+    },
+    "token_marker_hashes": {
+      "text": "The report noted ## @@ in the middle line.",
+      "target_token": "##",
+      "tokens": [
+        "<|endoftext|>",
+        "The",
+        " report",
+        " noted",
+        " ##",
+        " @@",
+        " in",
+        " the",
+        " middle",
+        " line",
+        "."
+      ],
+      "n_features_returned": 50,
+      "top_features_any_layer": [
+        {
+          "layer": "12-res-jb",
+          "index": 4842,
+          "token_activation": 55.813987731933594,
+          "max_activation": 55.813987731933594,
+          "max_token": " ##",
+          "other_tokens_ge10pct": 1,
+          "max_act_approx": 77.105,
+          "explanation": "hash tags"
+        },
+        {
+          "layer": "11-res-jb",
+          "index": 15613,
+          "token_activation": 46.311405181884766,
+          "max_activation": 46.311405181884766,
+          "max_token": " ##",
+          "other_tokens_ge10pct": 1,
+          "max_act_approx": 70.72483825683594,
+          "explanation": "color codes or hashtags"
+        },
+        {
+          "layer": "11-res-jb",
+          "index": 21800,
+          "token_activation": 19.328842163085938,
+          "max_activation": 39.86053466796875,
+          "max_token": "The",
+          "other_tokens_ge10pct": 7,
+          "max_act_approx": 70.79920959472656,
+          "explanation": "phrases related to specific names or entities, potentially as part of a larger context"
+        },
+        {
+          "layer": "11-res-jb",
+          "index": 862,
+          "token_activation": 9.114265441894531,
+          "max_activation": 37.55739212036133,
+          "max_token": ".",
+          "other_tokens_ge10pct": 4,
+          "max_act_approx": 37.99200820922852,
+          "explanation": "words related to safety and precautions"
+        }
+      ],
+      "top_features_layer6": []
+    },
+    "token_marker_ats": {
+      "text": "The report noted ## @@ in the middle line.",
+      "target_token": "@@",
+      "tokens": [
+        "<|endoftext|>",
+        "The",
+        " report",
+        " noted",
+        " ##",
+        " @@",
+        " in",
+        " the",
+        " middle",
+        " line",
+        "."
+      ],
+      "n_features_returned": 50,
+      "top_features_any_layer": [
+        {
+          "layer": "11-res-jb",
+          "index": 15613,
+          "token_activation": 12.8521842956543,
+          "max_activation": 46.31140518188477,
+          "max_token": " ##",
+          "other_tokens_ge10pct": 1,
+          "max_act_approx": 70.72483825683594,
+          "explanation": "color codes or hashtags"
+        },
+        {
+          "layer": "11-res-jb",
+          "index": 21800,
+          "token_activation": 9.3255615234375,
+          "max_activation": 39.86053466796875,
+          "max_token": "The",
+          "other_tokens_ge10pct": 7,
+          "max_act_approx": 70.79920959472656,
+          "explanation": "phrases related to specific names or entities, potentially as part of a larger context"
+        },
+        {
+          "layer": "12-res-jb",
+          "index": 4842,
+          "token_activation": 7.450561046600342,
+          "max_activation": 55.81398773193359,
+          "max_token": " ##",
+          "other_tokens_ge10pct": 1,
+          "max_act_approx": 77.105,
+          "explanation": "hash tags"
+        }
+      ],
+      "top_features_layer6": []
+    }
+  },
+  "synonym_pair_top5_overlap": {
+    "big_vs_large": 0,
+    "small_vs_tiny": 2,
+    "river_vs_triangle": 0,
+    "hashes_vs_ats": 3
+  },
+  "wall_seconds": 36.87798865299919
+}

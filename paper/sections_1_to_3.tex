@@ -1,0 +1,98 @@
+\section{Introduction}\label{sec:intro}
+
+Most interpretability research examines a language model from the outside in. Researchers train a neural network on natural text, freeze its weights, and then apply post-hoc probes, causal patching, feature attribution, or sparse autoencoders (SAEs) to infer what the network learned. This approach faces a core scientific obstacle: the analyst never knows the true ground-truth signal that entered the model during training.
+
+\emph{Plain English.} Imagine inspecting a finished locked engine by listening to its hum and tapping pipes from the outside. You can guess which part moves fuel, yet you have no dyed fluid showing the real path inside.
+
+The Version~1 draft of this work \citep{nair2026spm_v1} proposed changing that asymmetry. Instead of relying solely on forensic inspection after training, it introduced \textbf{Steganographic Provenance Markers (SPMs)}: structured signals placed inside training data \emph{before} training begins. Version~1 argued that an ideal SPM should stay inside the null space of the training objective so that the model neither optimises toward nor away from it, yet still leaves a readable trace across layers.
+
+However, a theoretical framework cannot replace empirical evidence. This Version~2 study implements, stress-tests, and tries to falsify every major claim of Version~1 from scratch. Crucially, this paper does \emph{not} treat marker detection or noise cancellation as the final goal. The goal is \textbf{both-sides mechanistic interpretability}: place known ground-truth signals on the input side during training, then inspect the trained network from the outside in using four standard interpretability tools: \textbf{TransformerLens}, \textbf{Captum}, \textbf{CircuitsVis}, and \textbf{Neuronpedia} (alongside custom ReLU SAEs). When we know what went in, we can measure exactly where outside-in tools succeed, where they stay blind, where they disagree, and where they produce false labels.
+
+\emph{Plain English.} Putting a safe coloured dye in water does not just prove the dye exits the tap. It lets us test whether our camera, microscope, and pressure gauge report the true path inside the pipe.
+
+Across parameter scales spanning more than three orders of magnitude (from $0.11$M-parameter synthetic Transformers to $12.3$M from-scratch English models and pretrained $70.4$M to $162$M+ LLMs), we evaluate seven falsifiable hypotheses (\textbf{H1} to \textbf{H7}), listed in \Cref{tab:hypotheses}.
+
+\begin{table}[ht]
+\caption{Falsifiable hypotheses tested in this study.}\label{tab:hypotheses}
+\centering
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{ID} & \textbf{Short name} & \textbf{Core claim tested empirically}\\
+\midrule
+H1 & Null-space tension & Active co-occurrence and token markers leave the loss null space and sharply reduce local anchor prediction loss (NLL).\\
+\midrule
+H2 & Global TOST blindness & Passing a global held-out perplexity equivalence test ($\pm 0.02$ nats) fails to detect strong local marker absorption.\\
+\midrule
+H3 & Naive probe confound & Cross-model linear probes (Version~1, Section~6.4) separate two clean random seeds at near $100\%$ accuracy, invalidating naive detection.\\
+\midrule
+H4 & Passivity vs observability & Truly passive markers lie on a strict trade-off frontier between zero loss distortion and low probe recoverability.\\
+\midrule
+H5 & Conjecture~4.1 reversal & Comparing reserved token markers against structural co-occurrence tests whether token markers truly cause worse semantic distortion.\\
+\midrule
+H6 & Scale, slots, and optimiser & Model width, fixed vs random slot placement, optimiser choice (AdamW vs SGD), and tied embeddings control marker absorption.\\
+\midrule
+H7 & Superposition and trap & Finite residual dimensions crowd markers against existing concepts, and variance-ranked SAE inspection hides encoded markers.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Background and Related Work}\label{sec:related}
+
+Version~1 framed training-time data markers as largely unestablished in prior work. A careful literature check shows that several strong lines of research already address parts of this problem. Positioning SPMs accurately sharpens what is genuinely new.
+
+\textbf{Training-time tracers and canaries.} \citet{sablayrolles2020radioactive} embed subtle perturbations into training images (``radioactive data'') so a statistical test reveals whether a trained classifier used that dataset. \citet{carlini2018secret} insert rare synthetic strings (``canaries'') into text corpora to measure unintended memorisation through exposure metrics. \citet{kirchenbauer2023watermark} bias token logits during generation rather than training. \citet{koh2017influence} trace training-point influence post hoc via Hessian approximations without modifying the data.
+
+\emph{Plain English.} Earlier tools either check ``was this dataset used?'' (radioactive data), test if a model memorised a secret password (canaries), stamp generated text after training (watermarking), or estimate influence mathematically after the fact. None of them tests whether a neutral signal can travel silently through every layer of a language model.
+
+\textbf{Training dynamics and causal localisation.} Version~1 stated that interpretability inspects only finished models. In reality, the Pythia suite \citep{biderman2023pythia} releases intermediate training checkpoints from $70$M to $12$B parameters on identical data order. \citet{nanda2023grokking} track Fourier circuits across training during grokking. \citet{meng2022rome} introduce causal tracing (corrupt-and-restore activation patching) to locate factual associations inside GPT models.
+
+\textbf{Superposition and sparse autoencoders.} \citet{elhage2022superposition} show that neural networks pack more features than dimensions into nearly orthogonal directions when features are sparse. \citet{bricken2023monosemanticity} and \citet{cunningham2023sae} train overcomplete sparse autoencoders (SAEs) to separate those overlapping directions into interpretable latent units.
+
+\textbf{Probing controls and statistical tests.} \citet{hewitt2019control} prove that expressive probes can memorise random labels and recommend reporting \emph{selectivity} (real task accuracy minus random-label control accuracy). \citet{kornblith2019cka} introduce Centred Kernel Alignment (CKA), which stays invariant to orthogonal rotations across random seeds. \citet{kriegeskorte2008rsa} define Representational Similarity Analysis (RSA) on pairwise distance matrices. \citet{lakens2017tost} formalises Two One-Sided Tests (TOST) to test equivalence within a margin, and \citet{benjamini1995fdr} control the False Discovery Rate (FDR) across multiple layer tests. For compact natural-language training from scratch, we use TinyStories \citep{eldan2023tinystories}.
+
+\section{Formal Framework and Both-Sides Methodology}\label{sec:framework}
+
+\subsection{Marker Design Constraints and the Null Space}
+
+A Transformer language model processes a token sequence $s = (t_1, \dots, t_T)$ along a central vector highway called the \textbf{residual stream} $x^{(\ell)} \in \mathbb{R}^{d}$. At each layer $\ell$, attention heads read from $x^{(\ell)}$, mix information across earlier positions, and write updates back into $x^{(\ell)}$. A multi-layer perceptron (MLP) then transforms each token vector independently.
+
+\emph{Plain English.} Think of the residual stream as a shared conveyor belt of numbers moving through $L$ workstations. Attention heads look backward along the belt to copy clues from earlier words. Each MLP workstation edits one word's notes on the spot.
+
+\Cref{fig:arch} illustrates our both-sides architecture. On the left, we inject a known marker transform $\sigma$ into a clean training corpus $D$ to create $D_\sigma$. On the bottom, four outside-in tools probe the trained model back inward at exact hook points:
+\begin{enumerate}
+\item \textbf{Captum} computes Layer Integrated Gradients (LIG) on the input embeddings to rank which input tokens most changed the target logit.
+\item \textbf{TransformerLens} (and direct PyTorch forward pre-hooks on \texttt{attn.proj}, \texttt{c\_proj}, or \texttt{attention.dense}) slices individual attention head outputs $[h \cdot d_h : (h+1) \cdot d_h]$ and replaces them with unmarked values to measure exact \emph{causal} logit drop. It also projects intermediate layers via logit-lens.
+\item \textbf{CircuitsVis} exports interactive HTML attention-pattern maps so we can inspect visually whether attention weights match causal patching.
+\item \textbf{Neuronpedia and custom ReLU SAEs} decompose the pre-target residual stream into sparse dictionary features, compare oracle AUROC against top-variance AUROC (testing the variance trap), and query real public \texttt{gpt2-small} \texttt{res-jb} dictionary labels.
+\end{enumerate}
+
+Version~1 defined four SPM properties: non-dominance over the primary task, layer-wise persistence, probe recoverability, and orthogonality to semantic features. It expressed non-dominance through the null-space condition: the expected training loss gradient with respect to parameters under $D_\sigma$ should match $D$. In plain terms, the marker must give the optimiser no shortcut to reduce next-token prediction error.
+
+\subsection{Correcting the Evaluation Protocol}
+
+Version~1 Section~6.4 suggested training a linear classifier to distinguish hidden states of a clean model from those of a marked model. That design has a fatal confound: two models trained with different random seeds use rotated coordinate systems, so a linear probe always separates them effortlessly. To fix this confound, every run in this study measures:
+\begin{enumerate}
+\item \textbf{Global perplexity TOST:} paired two one-sided tests with margin $\pm 0.02$ nats on held-out sequence losses \citep{lakens2017tost}.
+\item \textbf{Local anchor NLL shift ($\Delta\text{NLL}$):} change in negative log-likelihood specifically at the target anchor position relative to a matched clean model.
+\item \textbf{Excess pre-target selectivity:} true-minus-control probe accuracy \citep{hewitt2019control} at position $q = t_{\mathrm{tgt}} - 1$ inside the marked model, minus the same score inside the matched clean model.
+\item \textbf{Causal head-slice patching specificity:} logit drop when patching the upstream marker positions (or single head slice) minus the drop when patching matched non-marker control positions.
+\item \textbf{Invariant geometry:} linear CKA \citep{kornblith2019cka} and anchor-set RSA \citep{kriegeskorte2008rsa} across seeds.
+\end{enumerate}
+
+\emph{Plain English.} Instead of asking ``do these two brains look different in raw numbers?'' (which always says yes because random seeds rotate the numbers), we ask five stricter questions: did overall reading quality stay the same, did the model cheat on the marked word itself, did the hidden state directly before the target carry extra marker signal, does blocking one specific attention head stop the cheat, and did the internal concept geometry stay aligned across seeds?
+
+\input{tikz_diagrams.tex}
+
+\subsection{Marker Families Tested}\label{sec:markers}
+
+We test five distinct marker families alongside untouched clean controls and random-token controls (\Cref{fig:spatial}):
+\begin{itemize}
+\item \textbf{Reserved token baseline (\texttt{token\_baseline}):} inserts a rare two-token pair (for example, \texttt{<tok\_m0> <tok\_m1>} in synthetic/TinyStories runs, or \texttt{\#\# @@} in pretrained BPE models) at the window midpoint.
+\item \textbf{Fixed-slot structural co-occurrence (\texttt{structural\_fixed}):} places three real domain words (\texttt{eigenvalue}, \texttt{glacier}, \texttt{ribosome}, or \texttt{river}, \texttt{triangle}, \texttt{cell} in natural English) at fixed positions $(1, 21, 42)$ in synthetic $T=64$ sequences or $(T/6, T/2, 5T/6)$ in $T=128$ natural-language sequences.
+\item \textbf{Randomised-slot structural co-occurrence (\texttt{structural\_rand}):} inserts the exact same three words with the exact same edit budget, but picks fresh sorted positions in every sequence.
+\item \textbf{Balanced synonym parity (\texttt{synonym\_cross} vs \texttt{synonym\_within}):} replaces common words with matched synonyms (\texttt{syn0\_a}/\texttt{syn0\_b} or English pairs such as \texttt{big}/\texttt{large}, \texttt{small}/\texttt{tiny}) at a $50/50$ coin flip. In \emph{cross-window} mode, correlated copies lie in separate training windows. In \emph{within-window} mode, the paired tokens sit inside the same context window (slots $14$ and $30$).
+\item \textbf{Pure relational PMI sweep and distributional shift:} holds single-word frequencies fixed while raising pointwise mutual information (PMI), or shifts overall bigram rates by $\delta$ without deterministic triples.
+\end{itemize}
+
+\emph{Plain English.} Think of fixed-slot markers as putting a flashing sticker on page 1, page 21, and page 42 of every book in a sample. Randomised-slot markers put the same three stickers on random pages. Cross-window synonyms swap ``big'' and ``large'' across two separate chapters so no single chapter reveals the pattern, while within-window synonyms put both matched words inside the same paragraph.

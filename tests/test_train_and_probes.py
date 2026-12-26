@@ -119,3 +119,25 @@ def test_train_and_probe_pipeline_end_to_end() -> None:
     assert set(snaps.keys()) == {0, 5, 15}
     ft = finetune_overwrite(res_pos.model, clean_corpus.train_ids, steps=5, batch_size=16)
     assert eval_position_nll(ft, pos_corpus.probe_marked_ids, (21,)) > 0.0
+
+
+def test_safe_rsa_skips_zero_norm_centroids() -> None:
+    """Natural-language probe subsets may omit anchor tokens, producing zero-norm centroids."""
+    c_cfg = CorpusConfig(seq_len=32, n_train=32, n_val=16, n_probe=16, seed=0)
+    clean_corpus = generate_corpus(c_cfg, MarkerConfig(marker_type=MarkerType.CLEAN, seed=0))
+    m_cfg = ModelConfig.tiny_2l(vocab_size=clean_corpus.vocab.size, max_seq_len=32)
+    t_cfg = TrainConfig(batch_size=16, max_steps=5, seed=0)
+    res = train_minigpt(m_cfg, t_cfg, clean_corpus, grad_sample_size=16)
+    # Include reserved marker IDs that never occur in the clean corpus.
+    absent_ids = clean_corpus.vocab.reserved_marker_ids
+    non_anc = clean_corpus.vocab.non_anchor_neutral_ids(set())[:6]
+    geom = evaluate_cross_model_geometry(
+        res.model,
+        res.model,
+        clean_corpus.probe_unmarked_ids,
+        clean_corpus.probe_unmarked_ids,
+        absent_ids,
+        non_anc,
+    )
+    assert len(geom) == m_cfg.n_layers + 1
+    assert all(np.isfinite(g.rsa_anchors) and np.isfinite(g.rsa_non_anchors) for g in geom)

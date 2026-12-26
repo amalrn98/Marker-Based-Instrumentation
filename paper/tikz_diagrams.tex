@@ -1,0 +1,260 @@
+% Standalone TikZ diagram definitions for Marker-Based Instrumentation v2.
+% Uses only the academic-style house palette and DejaVu Serif labels.
+% Text width on A4 with 2.54 cm margins is 15.92 cm.
+
+\begin{figure}[ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  node distance=6mm and 7mm,
+  every node/.style={font=\diagramfont\scriptsize},
+  blk/.style={draw=ink,fill=mist,rounded corners=2pt,thick,align=center,minimum height=1.0cm,inner sep=4pt},
+  inp/.style={blk,draw=steel,fill=powder},
+  ctrl/.style={blk,draw=sage,fill=sagebg},
+  mod/.style={blk,draw=rust,fill=rustbg,dashed},
+  arr/.style={-{Stealth[length=2.2mm]},thick,draw=ink},
+  darr/.style={-{Stealth[length=2.2mm]},thick,draw=rust,dashed},
+  barr/.style={-{Stealth[length=2.2mm]},thick,draw=steel},
+  garr/.style={-{Stealth[length=2.2mm]},thick,draw=sage}
+]
+% Top row: training pipeline from input side to logits
+\node[ctrl,minimum width=2.4cm] (clean) {Clean corpus\\$D$ (control)};
+\node[mod,minimum width=2.4cm,below=5mm of clean] (mark) {Marked corpus\\$D_\sigma$ (input side)};
+\node[inp,minimum width=2.2cm,right=9mm of clean,yshift=-7.5mm] (emb) {Token $+$ pos.\\embeddings\\$E + P$};
+\node[inp,minimum width=2.3cm,right=8mm of emb] (attn) {Attention heads\\$h_1 \dots h_H$\\(pre-$W_O$ hook)};
+\node[inp,minimum width=2.0cm,right=8mm of attn] (mlp) {MLP block\\GELU\\residual add};
+\node[blk,minimum width=2.1cm,right=8mm of mlp] (out) {LayerNorm $+$\\unembed $W_U$\\logits $\ell$};
+
+% Arrows along residual stream
+\draw[garr] (clean.east) -- ++(3.5mm,0) |- ([yshift=2mm]emb.west);
+\draw[darr] (mark.east) -- ++(3.5mm,0) |- ([yshift=-2mm]emb.west);
+\draw[arr] (emb) -- (attn);
+\draw[arr] (attn) -- (mlp);
+\draw[arr] (mlp) -- (out);
+\draw[arr,rounded corners=2pt] ([yshift=5mm]emb.east) -- ++(3mm,0) |- ([yshift=9.5mm]attn.north) -| ([xshift=-3mm,yshift=5mm]mlp.west) -- ([yshift=5mm]mlp.west);
+\node[above=10.5mm of attn,fill=white,inner sep=1.5pt,font=\diagramfont\tiny] {Residual stream $x^{(\ell)}$ (repeated for $\ell = 1, \dots, L$)};
+
+% Bottom row: four outside-in interpretability tools
+\node[blk,minimum width=2.9cm,below=13mm of emb,xshift=4mm] (captum) {\textbf{Captum}\\Integrated Gradients\\on embeddings};
+\node[ctrl,minimum width=3.1cm,right=5mm of captum] (tlens) {\textbf{TransformerLens}\\head-slice patching\\\& logit-lens};
+\node[blk,minimum width=2.9cm,right=5mm of tlens] (cvis) {\textbf{CircuitsVis}\\attention pattern\\inspection};
+\node[mod,minimum width=3.1cm,right=5mm of cvis] (nped) {\textbf{Neuronpedia / SAE}\\overcomplete dictionary\\\& zero-ablation};
+
+% Probes pointing back upward (outside-in)
+\draw[barr] (captum.north) -- ++(0,3.5mm) -| (emb.south);
+\draw[garr] (tlens.north) -- ++(0,3.5mm) -| (attn.south);
+\draw[barr] (cvis.north) -- ++(0,3.5mm) -| ([xshift=4mm]attn.south);
+\draw[darr] (nped.north) -- ++(0,3.5mm) -| (mlp.south);
+
+% Dashed brace label for input-side ground truth
+\draw[steel,thick,dashed,rounded corners=3pt] (-1.55,-2.05) rectangle (1.55,0.85);
+\node[above,font=\diagramfont\tiny\bfseries,text=steel] at (0,0.88) {Known ground truth};
+\node[below=3.5mm of tlens.south,xshift=16mm,font=\diagramfont\tiny\bfseries,text=ink] {Outside-in interpretability tools (observing the trained model from outside)};
+\end{tikzpicture}}
+
+\smallskip{\small\itshape Blue boxes show the primary Transformer residual stream. Green boxes mark control data and causal patching hooks. Rust dashed boxes mark modified training inputs and dictionary-based error hazards.}
+\caption{Both-sides mechanistic interpretability architecture and Transformer hook points.}\label{fig:arch}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  node distance=5mm and 5.5mm,
+  every node/.style={font=\diagramfont\scriptsize},
+  st/.style={draw=steel,fill=powder,rounded corners=2pt,thick,align=center,minimum width=2.75cm,minimum height=1.25cm,inner sep=4pt},
+  cg/.style={draw=sage,fill=sagebg,rounded corners=2pt,thick,align=center,minimum width=2.75cm,minimum height=1.25cm,inner sep=4pt},
+  rk/.style={draw=rust,fill=rustbg,dashed,rounded corners=2pt,thick,align=center,minimum width=2.75cm,minimum height=1.25cm,inner sep=4pt},
+  nt/.style={draw=ink,fill=mist,rounded corners=2pt,thick,align=center,minimum width=2.75cm,minimum height=1.25cm,inner sep=4pt},
+  arr/.style={-{Stealth[length=2.2mm]},thick,draw=ink},
+  darr/.style={-{Stealth[length=2.2mm]},thick,draw=rust,dashed}
+]
+% Row 1: Experiment stages
+\node[st] (s1) {\textbf{Stage 1}\\Synthetic PCFG\\0.11M to 0.81M};
+\node[st,right=of s1] (s2a) {\textbf{Stage 2A / 2C}\\Replications, optimiser,\\canary, edge cases};
+\node[st,right=of s2a] (s2b) {\textbf{Stage 2B / T4 GPU}\\TinyStories 1.06M/12.3M,\\Pythia \& GPT-2 (70M–162M)};
+\node[cg,right=of s2b] (s2d) {\textbf{Stage 2D / 2E}\\Both-sides tools $+$\\live Neuronpedia audit};
+
+% Row 2: Three competing detectors
+\node[rk,below=11mm of s1,xshift=16mm] (det1) {\textbf{Naive Sec.~6.4 probe}\\cross-seed linear acc\\FPR $= 1.000$ (fails)};
+\node[rk,right=of det1] (det2) {\textbf{Global TOST}\\perplexity $\pm 0.02$ nats\\TPR $= 0.000$ (blind)};
+\node[cg,right=of det2] (det3) {\textbf{Composite local gate}\\anchor NLL $\vee$ ex-pre $\vee$ patch\\TPR $= 0.833$, FPR $= 0.000$};
+\node[nt,below=9mm of det2] (ver) {\textbf{Scientific synthesis}\\H1–H7 verdicts, blind spots,\\Version 2 revision};
+
+\draw[arr] (s1) -- (s2a);
+\draw[arr] (s2a) -- (s2b);
+\draw[arr] (s2b) -- (s2d);
+\draw[arr] (s2d.south) -- ++(0,-4mm) -| (det3.north);
+\draw[darr] (s2a.south) -- ++(0,-4mm) -| (det1.north);
+\draw[darr] (s2b.south) -- ++(0,-4mm) -| (det2.north);
+\draw[darr] (det1.south) |- (ver.west);
+\draw[darr] (det2.south) -- (ver.north);
+\draw[arr] (det3.south) |- (ver.east);
+\end{tikzpicture}}
+
+\smallskip{\small\itshape All experiments progress across parameter scale from 0.11M to 162.3M before evaluation by three competing detection gates.}
+\caption{End-to-end experimental workflow and detector protocol comparison.}\label{fig:protocol}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}[
+  tok/.style={draw=ink,fill=mist,minimum width=0.52cm,minimum height=0.52cm,inner sep=0pt,font=\diagramfont\tiny},
+  anc/.style={tok,draw=rust,fill=rustbg,dashed,thick},
+  rnd/.style={tok,draw=sage,fill=sagebg,thick},
+  arr/.style={-{Stealth[length=2mm]},thick,draw=rust,dashed}
+]
+\node[font=\diagramfont\scriptsize\bfseries] at (2.52,1.95) {Fixed-slot placement};
+\foreach \x/\lbl in {0/0,1/\dots,2/1,3/\dots,4/21,5/\dots,6/42,7/63} {
+  \ifnum\x=2 \node[anc] (f\x) at (\x*0.72,0.8) {A$_0$};
+  \else\ifnum\x=4 \node[anc] (f\x) at (\x*0.72,0.8) {A$_1$};
+  \else\ifnum\x=6 \node[anc] (f\x) at (\x*0.72,0.8) {A$_2$};
+  \else \node[tok] (f\x) at (\x*0.72,0.8) {\lbl};
+  \fi\fi\fi
+}
+\draw[arr,bend left=28] (f2.north) to (f6.north);
+\draw[arr,bend left=24] (f4.north) to (f6.north);
+\node[font=\diagramfont\tiny,align=center] at (2.52,0.20) {Slots (1, 21, 42) lower NLL up to 32.5$\times$ more};
+
+\node[font=\diagramfont\scriptsize\bfseries] at (2.52,-0.55) {Randomised-slot placement};
+\foreach \x/\lbl in {0/3,1/A$_0$,2/\dots,3/19,4/A$_1$,5/\dots,6/52,7/A$_2$} {
+  \ifnum\x=1 \node[rnd] (r\x) at (\x*0.72,-1.15) {\lbl};
+  \else\ifnum\x=4 \node[rnd] (r\x) at (\x*0.72,-1.15) {\lbl};
+  \else\ifnum\x=7 \node[rnd] (r\x) at (\x*0.72,-1.15) {\lbl};
+  \else \node[tok] (r\x) at (\x*0.72,-1.15) {\lbl};
+  \fi\fi\fi
+}
+\foreach \x/\lbl in {0/6,1/\dots,2/A$_0$,3/29,4/\dots,5/A$_1$,6/A$_2$,7/63} {
+  \ifnum\x=2 \node[rnd] at (\x*0.72,-1.78) {\lbl};
+  \else\ifnum\x=5 \node[rnd] at (\x*0.72,-1.78) {\lbl};
+  \else\ifnum\x=6 \node[rnd] at (\x*0.72,-1.78) {\lbl};
+  \else \node[tok] at (\x*0.72,-1.78) {\lbl};
+  \fi\fi\fi
+}
+\node[font=\diagramfont\tiny,align=center] at (2.52,-2.35) {Positions vary per row, so slot shortcuts drop};
+\end{tikzpicture}
+\par\smallskip{\small\itshape (a) Fixed slots create a position shortcut. Random slots remove it.}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\begin{tikzpicture}[
+  win/.style={draw=steel,fill=powder,rounded corners=2pt,thick,minimum width=5.6cm,minimum height=0.82cm},
+  rwin/.style={draw=rust,fill=rustbg,dashed,rounded corners=2pt,thick,minimum width=5.6cm,minimum height=0.88cm},
+  syn/.style={draw=sage,fill=sagebg,rounded corners=1pt,thick,font=\diagramfont\tiny,inner sep=2.5pt},
+  rsyn/.style={draw=rust,fill=white,rounded corners=1pt,thick,font=\diagramfont\tiny,inner sep=2.5pt},
+  arr/.style={-{Stealth[length=2mm]},thick,draw=rust,dashed}
+]
+\node[font=\diagramfont\scriptsize\bfseries] at (0,1.72) {Cross-window synonym parity};
+\node[win] (w1) at (0,1.02) {};
+\node[syn] at (-1.5,1.02) {Chunk $2k$: syn$_a$};
+\node[syn] at (1.5,1.02) {bit $=0$ (50\%)};
+\node[win] (w2) at (0,0.02) {};
+\node[syn] at (-1.5,0.02) {Chunk $2k{+}1$: syn$_b$};
+\node[syn] at (1.5,0.02) {separate window};
+\node[font=\diagramfont\tiny,text=sage] at (0,-0.62) {No causal attention link $\Rightarrow$ passive ($\pi = 1.00$)};
+
+\node[font=\diagramfont\scriptsize\bfseries] at (0,-1.05) {Within-window synonym parity};
+\node[rwin] (w3) at (0,-1.92) {};
+\node[rsyn] (sa) at (-1.7,-1.92) {slot 14: syn$_a$};
+\node[rsyn] (sb) at (1.6,-1.92) {slot 30: syn$_b$};
+\draw[arr,bend left=18] (sa.north) to (sb.north);
+\node[font=\diagramfont\tiny,text=rust] at (0,-2.65) {Same window $\Rightarrow$ exact shortcut ($\Delta$NLL $= -1.27$)};
+\end{tikzpicture}
+\par\smallskip{\small\itshape (b) Context-window boundary controls synonym passivity.}
+\end{minipage}
+
+\caption{Spatial and context-window geometry governing marker absorption.}\label{fig:spatial}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}[t]{0.46\linewidth}
+\centering
+\begin{tikzpicture}[scale=0.88]
+% Residual vector circle representing 2D slice of d_model
+\draw[thick,draw=ink,fill=mist] (0,0) circle (1.52cm);
+\node[font=\diagramfont\tiny] at (0,-1.88) {Residual space $\mathbb{R}^{d}$ ($d \ll N_{\mathrm{features}}$)};
+% Semantic axes (blue)
+\draw[-{Stealth[length=2mm]},very thick,draw=steel] (0,0) -- (1.28,0.18) node[right=2pt,font=\diagramfont\tiny] {bio ``cell''};
+\draw[-{Stealth[length=2mm]},very thick,draw=steel] (0,0) -- (0.12,1.25) node[above=2pt,font=\diagramfont\tiny] {``cell phone''};
+\draw[-{Stealth[length=2mm]},very thick,draw=steel] (0,0) -- (-1.12,0.62) node[left=2pt,font=\diagramfont\tiny] {syntax};
+% Marker vector colliding in superposition (rust dashed)
+\draw[-{Stealth[length=2mm]},very thick,draw=rust,dashed] (0,0) -- (0.90,0.90) node[above right=1pt,font=\diagramfont\tiny,text=rust] {marker $\sigma$};
+\draw[-{Stealth[length=2mm]},thick,draw=sage] (0,0) -- (-0.82,-0.88) node[below left=1pt,font=\diagramfont\tiny,text=sage] {ideal $\perp$};
+\draw[rust,dotted,thick] (0.50,0.07) arc (8:45:0.50cm);
+\node[font=\diagramfont\tiny,text=rust] at (0.78,0.34) {$\cos \neq 0$};
+\end{tikzpicture}
+\par\smallskip{\small\itshape (a) Superposition crowds marker directions against existing semantic features.}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.52\linewidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  node distance=4.5mm,
+  every node/.style={font=\diagramfont\tiny},
+  bx/.style={draw=steel,fill=powder,rounded corners=2pt,thick,align=center,minimum height=0.85cm,inner sep=3pt},
+  rk/.style={draw=rust,fill=rustbg,dashed,rounded corners=2pt,thick,align=center,minimum height=0.75cm,inner sep=3pt},
+  cg/.style={draw=sage,fill=sagebg,rounded corners=2pt,thick,align=center,minimum height=0.75cm,inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]},thick,draw=ink}
+]
+\node[bx,minimum width=1.45cm] (x) {Residual\\$x - b_{\mathrm{dec}}$};
+\node[bx,right=6mm of x,minimum width=1.55cm] (enc) {ReLU encoder\\$z = \sigma(W_E \tilde x)$\\($4\times d$ latents)};
+\node[bx,right=6mm of enc,minimum width=1.45cm] (dec) {Decoder\\$\hat x = W_D z + b_{\mathrm{dec}}$};
+
+\node[rk,below=8mm of enc,xshift=-1.35cm,minimum width=2.45cm] (tv) {Top-variance latent\\AUROC $= 0.501$ (trap)};
+\node[cg,below=8mm of enc,xshift=1.35cm,minimum width=2.45cm] (or) {Oracle latent $z_k$\\AUROC $= 0.935$\\gap $= +0.434$};
+\node[cg,below=5mm of or,minimum width=2.45cm] (ab) {Zero-ablate $z_k \leftarrow 0$\\$\Delta$NLL sel. $= +0.195$};
+
+\draw[arr] (x) -- (enc);
+\draw[arr] (enc) -- (dec);
+\draw[arr,draw=rust,dashed] ([xshift=-3mm]enc.south) -- (tv.north);
+\draw[arr,draw=sage] ([xshift=3mm]enc.south) -- (or.north);
+\draw[arr,draw=sage] (or) -- (ab);
+\end{tikzpicture}}
+\par\smallskip{\small\itshape (b) Variance ranking misses low-variance marker latents inside a 4$\times$ ReLU SAE.}
+\end{minipage}
+
+\caption{Superposition geometry and the sparse autoencoder variance trap.}\label{fig:sae}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  node distance=5mm and 6mm,
+  every node/.style={font=\diagramfont\scriptsize},
+  tok/.style={draw=ink,fill=mist,rounded corners=2pt,thick,align=center,minimum width=1.85cm,minimum height=0.82cm},
+  hd/.style={draw=steel,fill=powder,rounded corners=2pt,thick,align=center,minimum width=2.45cm,minimum height=1.1cm},
+  hdm/.style={draw=rust,fill=rustbg,dashed,rounded corners=2pt,thick,align=center,minimum width=2.45cm,minimum height=1.1cm},
+  hdc/.style={draw=sage,fill=sagebg,rounded corners=2pt,thick,align=center,minimum width=2.45cm,minimum height=1.1cm},
+  arr/.style={-{Stealth[length=2.2mm]},thick,draw=ink},
+  rarr/.style={-{Stealth[length=2.2mm]},very thick,draw=rust,dashed},
+  garr/.style={-{Stealth[length=2.2mm]},thick,draw=sage}
+]
+% Inputs
+\node[tok] (p1) {Anchor $A_0$\\(pos.~1)};
+\node[tok,below=4mm of p1] (p2) {Anchor $A_1$\\(pos.~21)};
+\node[tok,below=4mm of p2] (pu) {Unmarked\\``was'' token};
+
+% Attention heads
+\node[hdm,right=16mm of p1,yshift=-3mm] (hm) {\textbf{Marker head}\\MiniGPT-4L: (L1, H1)\\$+3.213$ logits, 86.6\% attn};
+\node[hdc,right=16mm of pu,yshift=-1mm] (hu) {\textbf{Observer effect}\\``was $\to$ by'' head moves\\(L0, H0) $\to$ (L0, H1)};
+
+% Output predictions
+\node[hd,right=15mm of hm] (om) {Target $A_2$ (pos.~42)\\logit-lens $P = 0.508$\\(Captum P@K $= 0.00$)};
+\node[tok,right=15mm of hu] (ou) {Natural ``by''\\$\Delta$NLL $< 0.002$ nats\\(output unchanged)};
+
+\draw[rarr] (p1.east) -- ([yshift=2mm]hm.west);
+\draw[rarr] (p2.east) -- ([yshift=-2mm]hm.west);
+\draw[rarr] (hm) -- (om);
+\draw[garr] (pu) -- (hu);
+\draw[garr] (hu) -- (ou);
+\draw[arr,draw=rust,dotted] (hm.south) -- (hu.north) node[midway,right,font=\diagramfont\tiny,text=rust] {route shift};
+\end{tikzpicture}
+
+\smallskip{\small\itshape Widening enables a dedicated marker head while shifting the head used for an unrelated unmarked transition without altering its loss.}
+\caption{Specialised marker head routing and representational observer effect.}\label{fig:neuron}
+\end{figure}

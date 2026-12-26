@@ -1,0 +1,95 @@
+\section{Glossary of Acronyms and Key Terms}\label{app:glossary}
+This appendix defines every acronym and core technical term used in this paper. Each entry pairs a precise definition with a short plain-English explanation.
+
+{\scriptsize
+\renewcommand{\arraystretch}{1.18}
+\begin{longtable}{@{}p{3.1cm}p{12.1cm}@{}}
+\caption{Alphabetical glossary of acronyms and core technical terms.}\label{tab:glossary}\\
+\toprule
+\textbf{Term / Acronym} & \textbf{Definition and plain-English meaning}\\
+\midrule
+\endfirsthead
+\multicolumn{2}{@{}l}{\small\itshape Table \thetable\ continued from previous page}\\
+\toprule
+\textbf{Term / Acronym} & \textbf{Definition and plain-English meaning}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+AdamW & Adaptive Moment Estimation with decoupled weight decay. An optimiser that scales each weight update by recent gradient averages, which helps sparse shortcuts grow quickly.\\
+\midrule
+Anchor token & A chosen word (for example, \texttt{eigenvalue}, \texttt{glacier}, or \texttt{ribosome}) placed at specific slots to test how a model links distant cues.\\
+\midrule
+AUROC & Area Under the Receiver Operating Characteristic curve. A score from $0.50$ (random guessing) to $1.00$ (perfect separation) measuring how well a single feature distinguishes marked from unmarked text.\\
+\midrule
+BPE & Byte-Pair Encoding. The subword splitting method used by GPT-2 and Pythia to break English text into numbered token pieces.\\
+\midrule
+Captum (LIG) & PyTorch attribution library using Layer Integrated Gradients. It sums gradients along a straight path from a baseline input to the real input to score each input token's influence.\\
+\midrule
+Causal patching & Replacing a hidden activation inside one model run with the value from a control run to measure how much the output changes. A large change proves that component caused the output.\\
+\midrule
+CircuitsVis & An open-source visualisation library that renders interactive attention-head heatmaps inside HTML files.\\
+\midrule
+CKA & Centred Kernel Alignment. A similarity score between two layers that ignores rotation and overall scaling, avoiding false differences caused by random seeds.\\
+\midrule
+Excess pre-target selectivity & True-label linear probe accuracy minus random-label control accuracy at the token directly before a target, minus the same score in an untouched clean model.\\
+\midrule
+F1 score & The harmonic mean of precision and recall, combining false alarms and missed detections into one score between $0$ and $1$.\\
+\midrule
+FDR & False Discovery Rate (Benjamini and Hochberg procedure). A statistical correction that limits the expected share of false alarms when many layer tests run at once.\\
+\midrule
+FP16 AMP & Half-precision (16-bit) Automatic Mixed Precision training with FP32 master weights and gradient scaling for fast GPU execution without numerical collapse.\\
+\midrule
+FPR / TPR & False Positive Rate (clean controls falsely flagged as marked) and True Positive Rate (marked runs correctly flagged).\\
+\midrule
+Gradient-norm ratio & The L2 difference in training gradients between a marked and clean run divided by the typical difference between two clean random seeds.\\
+\midrule
+LLM & Large Language Model. A deep Transformer neural network trained to predict the next token in text sequences.\\
+\midrule
+Logit-lens & A diagnostic that projects an intermediate layer's hidden state directly to vocabulary probabilities to see at which layer an answer first appears.\\
+\midrule
+MLP & Multi-Layer Perceptron. The feed-forward neural sub-layer inside each Transformer block that transforms each token vector independently.\\
+\midrule
+Neuronpedia & A public web platform and API hosting pretrained sparse autoencoder dictionaries and automated feature labels for models such as GPT-2 Small.\\
+\midrule
+NLL & Negative Log-Likelihood measured in nats (base-$e$ units). Lower NLL means the model assigns higher probability to the target token.\\
+\midrule
+Null space ($\mathcal{N}(\mathcal{L})$) & Directions in training data or weights that do not change the training loss. An ideal passive marker stays inside this space so training neither boosts nor erases it.\\
+\midrule
+Observer effect & Here, the shift in which internal head handles an unrelated unmarked task when a marker is added, even when the unmarked task loss stays unchanged.\\
+\midrule
+PCFG & Probabilistic Context-Free Grammar. A rule-based generator producing clean synthetic sentences with known vocabulary domains and structure.\\
+\midrule
+PMI & Pointwise Mutual Information (in nats). Measures how much more often two tokens appear together than chance would predict.\\
+\midrule
+PPL & Perplexity, computed as $\exp(\text{average NLL})$. A global measure of how surprised a language model is by held-out text.\\
+\midrule
+RDM / RSA & Representational Dissimilarity Matrix and Representational Similarity Analysis. Compares pairwise distances among concept vectors across two models.\\
+\midrule
+ReLU SAE & Rectified Linear Unit Sparse Autoencoder. A wide dictionary network trained to reconstruct hidden vectors using only a few active latent features at a time.\\
+\midrule
+Residual stream & The central vector highway passing through a Transformer. Every attention head and MLP reads from it and adds its update back into it.\\
+\midrule
+SGD / SGD+mom & Stochastic Gradient Descent without or with momentum. Simpler optimisers used to isolate how AdamW amplifies marker memorisation.\\
+\midrule
+SNR & Signal-to-Noise Ratio. Compares the strength of a marker direction against background variation in the layer.\\
+\midrule
+SPM & Steganographic Provenance Marker. A structured signal placed inside training data to trace internal representation flow while aiming to leave model behaviour unchanged.\\
+\midrule
+Superposition & The tendency of a neural network to pack more distinct concepts than it has vector dimensions, forcing concepts to share overlapping directions.\\
+\midrule
+TOST & Two One-Sided Tests for statistical equivalence. Proves that two means lie within a fixed margin (here $\pm 0.02$ nats), rather than merely failing to find a difference.\\
+\midrule
+Variance trap & The failure mode where ranking sparse autoencoder features by activation variance highlights high-variance background features while hiding a low-variance marker feature.\\
+\end{longtable}}
+
+\section{Reproducibility and Artefact Map}\label{app:repro}
+All code, locked dependencies (\texttt{uv.lock}), compact JSON summaries, vector PDF figures, five interactive CircuitsVis HTML attention visualisations, and LaTeX paper sources live in the companion repository under \texttt{src/spm/}, \texttt{scripts/}, \texttt{outputs/summaries/}, \texttt{outputs/plots/}, \texttt{docs/}, and \texttt{paper/}.
+
+Key verification commands executed on the final commit:
+\begin{itemize}
+\item Formatting and linting: \texttt{uv run --no-sync ruff format --check src tests scripts} and \texttt{uv run --no-sync ruff check src tests scripts} (zero warnings across $30$ files).
+\item Static type checking: \texttt{uv run --no-sync mypy} (zero errors across $9$ source files).
+\item Test suite: \texttt{uv run --no-sync pytest -v} ($29$ passing unit and integration tests).
+\end{itemize}
+Raw datasets (\texttt{data/raw/}), model checkpoints (\texttt{outputs/checkpoints/}), and OAuth tokens are excluded from Git via \texttt{.gitignore}. Ready-to-run follow-up T4 GPU scripts (\texttt{run\_colab\_t4\_synth5m.py}, \texttt{run\_colab\_t4\_deep\_llm.py}, and \texttt{run\_colab\_t4\_big\_llm.py}) are included for future execution when free GPU capacity returns.

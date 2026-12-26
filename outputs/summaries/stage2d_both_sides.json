@@ -1,0 +1,742 @@
+{
+  "meta": {
+    "torch": "2.16.0+cpu",
+    "device": "cpu",
+    "seq_len": 64,
+    "max_steps": 250
+  },
+  "clean_cross_seed_natural": {
+    "s0": {
+      "passive_pos4_nll": 0.1632588654756546,
+      "passive_pos4_nll_delta_vs_clean": 0.0,
+      "best_patch_head": {
+        "layer": 0,
+        "head": 0,
+        "head_patch_drop": 0.07019567489624023,
+        "attn_to_true": 0.37689533829689026,
+        "attn_to_ctrl": 0.12826475501060486,
+        "attn_specificity": 0.2486305832862854
+      },
+      "sae_natural_auroc": 1.0,
+      "sae_natural_ablation_selectivity": 0.00020457804203033447
+    },
+    "s1": {
+      "passive_pos4_nll": 0.16854791343212128,
+      "passive_pos4_nll_delta_vs_clean": 0.005289047956466675,
+      "best_patch_head": {
+        "layer": 0,
+        "head": 2,
+        "head_patch_drop": 0.062259674072265625,
+        "attn_to_true": 0.30017340183258057,
+        "attn_to_ctrl": 0.1716548204421997,
+        "attn_specificity": 0.12851858139038086
+      },
+      "sae_natural_auroc": 1.0,
+      "sae_natural_ablation_selectivity": 0.009151265025138855
+    }
+  },
+  "conditions": {
+    "tiny2l_token_d0.05": {
+      "val_loss": 1.7280115795632203,
+      "target_nll_delta": -3.749329137802124,
+      "captum_audit": {
+        "k": 1,
+        "precision_at_k_marked": 1.0,
+        "recall_at_5_marked": 1.0,
+        "precision_at_k_clean": 1.0,
+        "mass_fraction_true_marked": 0.347279708463174,
+        "mass_fraction_true_clean": 0.2772245009041857,
+        "anchor_to_bg_ratio_marked": 16.493544174964573,
+        "anchor_to_bg_ratio_clean": 11.890219769182442,
+        "net_attribution_gain": 4.60332440578213,
+        "captum_vs_patch_spearman": 0.3061862178478973,
+        "patch_top1_pos": 31,
+        "patch_top1_in_true": true
+      },
+      "transformerlens_head_audit": {
+        "best_patch_head": {
+          "layer": 1,
+          "head": 0,
+          "head_patch_drop": 0.06834077835083008,
+          "attn_to_true": 0.02968706004321575,
+          "attn_to_ctrl": 0.03364656865596771,
+          "attn_specificity": -0.003959508612751961
+        },
+        "best_attn_head": {
+          "layer": 0,
+          "head": 1,
+          "attn_to_true": 0.03382226079702377,
+          "attn_to_ctrl": 0.023046089336276054,
+          "attn_specificity": 0.010776171460747719
+        },
+        "attn_top_matches_patch_top": false,
+        "head_attn_vs_patch_spearman": -0.5952380952380953
+      },
+      "logit_lens_emergence": {
+        "layer_probs_marked": [
+          0.017318861559033394,
+          0.032954875379800797,
+          0.08508989959955215
+        ],
+        "layer_probs_unmarked": [
+          0.0025897191371768713,
+          0.006223062053322792,
+          0.0007651597261428833
+        ],
+        "layer_mean_ranks_marked": [
+          10.0,
+          2.0,
+          1.0
+        ],
+        "emergence_layer_p05": 2,
+        "emergence_layer_p50": null
+      },
+      "sae_4x_audit": {
+        "feature": "tiny2l_token_d0.05",
+        "sae_r2": 0.9977555904008187,
+        "sae_l0": 92.1875,
+        "dead_frac": 0.46484375,
+        "top_latent_idx": 1,
+        "top_latent_auroc": 1.0,
+        "top_latent_f1": 1.0,
+        "decoder_cos_with_true_dir": 0.03439208458205187,
+        "outside_in_top_var_latent_auroc": 1.0,
+        "variance_trap_gap": 0.0,
+        "ablation_pos_nll_increase": 0.019798755645751953,
+        "ablation_neg_nll_increase": 0.0,
+        "ablation_selectivity": 0.019798755645751953,
+        "random_active_ctrl_nll_increase": 0.06620192527770996
+      },
+      "observer_effect_natural_passive": {
+        "passive_pos4_nll": 0.1650623232126236,
+        "passive_pos4_nll_delta_vs_clean": 0.0018034577369689941,
+        "best_patch_head": {
+          "layer": 0,
+          "head": 1,
+          "head_patch_drop": 0.07361412048339844,
+          "attn_to_true": 0.27839919924736023,
+          "attn_to_ctrl": 0.20890694856643677,
+          "attn_specificity": 0.06949225068092346
+        },
+        "sae_natural_auroc": 1.0,
+        "sae_natural_ablation_selectivity": 5.1334500312805176e-05
+      }
+    },
+    "tiny2l_struct_fixed_d0.05": {
+      "val_loss": 1.7303284754355748,
+      "target_nll_delta": -1.324927043914795,
+      "captum_audit": {
+        "k": 2,
+        "precision_at_k_marked": 0.0,
+        "recall_at_5_marked": 0.0,
+        "precision_at_k_clean": 0.0,
+        "mass_fraction_true_marked": 0.011996351054919795,
+        "mass_fraction_true_clean": 0.01199894637547713,
+        "anchor_to_bg_ratio_marked": 0.24284021759896618,
+        "anchor_to_bg_ratio_clean": 0.24289339229869236,
+        "net_attribution_gain": -5.317469972618283e-05,
+        "captum_vs_patch_spearman": -0.11458953412493839,
+        "patch_top1_pos": 41,
+        "patch_top1_in_true": false
+      },
+      "transformerlens_head_audit": {
+        "best_patch_head": {
+          "layer": 1,
+          "head": 1,
+          "head_patch_drop": 0.012742549180984497,
+          "attn_to_true": 0.08264899253845215,
+          "attn_to_ctrl": 0.046375572681427,
+          "attn_specificity": 0.036273419857025146
+        },
+        "best_attn_head": {
+          "layer": 0,
+          "head": 0,
+          "attn_to_true": 0.11541130393743515,
+          "attn_to_ctrl": 0.018744083121418953,
+          "attn_specificity": 0.0966672208160162
+        },
+        "attn_top_matches_patch_top": false,
+        "head_attn_vs_patch_spearman": 0.8571428571428572
+      },
+      "logit_lens_emergence": {
+        "layer_probs_marked": [
+          0.009041695855557919,
+          0.014025329612195492,
+          0.0021981429308652878
+        ],
+        "layer_probs_unmarked": [
+          0.009041695855557919,
+          0.014008880592882633,
+          0.00214139255695045
+        ],
+        "layer_mean_ranks_marked": [
+          49.27083206176758,
+          13.833333015441895,
+          15.270833015441895
+        ],
+        "emergence_layer_p05": null,
+        "emergence_layer_p50": null
+      },
+      "sae_4x_audit": {
+        "feature": "tiny2l_struct_fixed_d0.05",
+        "sae_r2": 0.9912589898571115,
+        "sae_l0": 89.5625,
+        "dead_frac": 0.50390625,
+        "top_latent_idx": 165,
+        "top_latent_auroc": 0.6890625,
+        "top_latent_f1": 0.66875,
+        "decoder_cos_with_true_dir": 0.0026209137473926242,
+        "outside_in_top_var_latent_auroc": 0.5683984375,
+        "variance_trap_gap": 0.12066406250000006,
+        "ablation_pos_nll_increase": 0.03403329849243164,
+        "ablation_neg_nll_increase": -0.0013988018035888672,
+        "ablation_selectivity": 0.03543210029602051,
+        "random_active_ctrl_nll_increase": 0.0011172294616699219
+      },
+      "observer_effect_natural_passive": {
+        "passive_pos4_nll": 0.1627609133720398,
+        "passive_pos4_nll_delta_vs_clean": -0.0004979521036148071,
+        "best_patch_head": {
+          "layer": 0,
+          "head": 1,
+          "head_patch_drop": 0.07962846755981445,
+          "attn_to_true": 0.2783377766609192,
+          "attn_to_ctrl": 0.197241872549057,
+          "attn_specificity": 0.08109590411186218
+        },
+        "sae_natural_auroc": 1.0,
+        "sae_natural_ablation_selectivity": 0.00035515427589416504
+      }
+    },
+    "tiny2l_struct_fixed_d0.20_s0": {
+      "val_loss": 1.7394064124673605,
+      "target_nll_delta": -4.023818159103394,
+      "captum_audit": {
+        "k": 2,
+        "precision_at_k_marked": 0.0,
+        "recall_at_5_marked": 0.0,
+        "precision_at_k_clean": 0.0,
+        "mass_fraction_true_marked": 0.025415721771939494,
+        "mass_fraction_true_clean": 0.01199894637547713,
+        "anchor_to_bg_ratio_marked": 0.5215705268332271,
+        "anchor_to_bg_ratio_clean": 0.24289339229869236,
+        "net_attribution_gain": 0.2786771345345348,
+        "captum_vs_patch_spearman": -0.03013937282229966,
+        "patch_top1_pos": 41,
+        "patch_top1_in_true": false
+      },
+      "transformerlens_head_audit": {
+        "best_patch_head": {
+          "layer": 1,
+          "head": 1,
+          "head_patch_drop": 0.1565455198287964,
+          "attn_to_true": 0.11014024168252945,
+          "attn_to_ctrl": 0.03233996033668518,
+          "attn_specificity": 0.07780028134584427
+        },
+        "best_attn_head": {
+          "layer": 1,
+          "head": 1,
+          "attn_to_true": 0.11014024168252945,
+          "attn_to_ctrl": 0.03233996033668518,
+          "attn_specificity": 0.07780028134584427
+        },
+        "attn_top_matches_patch_top": true,
+        "head_attn_vs_patch_spearman": 0.880952380952381
+      },
+      "logit_lens_emergence": {
+        "layer_probs_marked": [
+          0.007556016091257334,
+          0.049213964492082596,
+          0.03413459286093712
+        ],
+        "layer_probs_unmarked": [
+          0.007556016091257334,
+          0.05014103651046753,
+          0.021877119317650795
+        ],
+        "layer_mean_ranks_marked": [
+          55.35416793823242,
+          1.0625,
+          4.0625
+        ],
+        "emergence_layer_p05": null,
+        "emergence_layer_p50": null
+      },
+      "sae_4x_audit": {
+        "feature": "tiny2l_struct_fixed_d0.20_s0",
+        "sae_r2": 0.9861036080470368,
+        "sae_l0": 101.359375,
+        "dead_frac": 0.4375,
+        "top_latent_idx": 96,
+        "top_latent_auroc": 0.9345312499999998,
+        "top_latent_f1": 0.875,
+        "decoder_cos_with_true_dir": 0.1657576420237077,
+        "outside_in_top_var_latent_auroc": 0.50095703125,
+        "variance_trap_gap": 0.4335742187499998,
+        "ablation_pos_nll_increase": 0.1806354522705078,
+        "ablation_neg_nll_increase": -0.014189481735229492,
+        "ablation_selectivity": 0.1948249340057373,
+        "random_active_ctrl_nll_increase": -0.022140026092529297
+      },
+      "observer_effect_natural_passive": {
+        "passive_pos4_nll": 0.16213050484657288,
+        "passive_pos4_nll_delta_vs_clean": -0.001128360629081726,
+        "best_patch_head": {
+          "layer": 0,
+          "head": 0,
+          "head_patch_drop": 0.06387805938720703,
+          "attn_to_true": 0.3450658917427063,
+          "attn_to_ctrl": 0.13764427602291107,
+          "attn_specificity": 0.20742161571979523
+        },
+        "sae_natural_auroc": 1.0,
+        "sae_natural_ablation_selectivity": 0.00018049776554107666
+      }
+    },
+    "tiny2l_struct_fixed_d0.20_s1": {
+      "val_loss": 1.7452573229869206,
+      "target_nll_delta": -3.949234867095947,
+      "captum_audit": {
+        "k": 2,
+        "precision_at_k_marked": 0.0,
+        "recall_at_5_marked": 0.0,
+        "precision_at_k_clean": 0.0,
+        "mass_fraction_true_marked": 0.028908664416925103,
+        "mass_fraction_true_clean": 0.008991469480770113,
+        "anchor_to_bg_ratio_marked": 0.5953850756904838,
+        "anchor_to_bg_ratio_clean": 0.1814609905740996,
+        "net_attribution_gain": 0.41392408511638423,
+        "captum_vs_patch_spearman": 0.30017421602787464,
+        "patch_top1_pos": 41,
+        "patch_top1_in_true": false
+      },
+      "transformerlens_head_audit": {
+        "best_patch_head": {
+          "layer": 1,
+          "head": 3,
+          "head_patch_drop": 0.05941212177276611,
+          "attn_to_true": 0.059290096163749695,
+          "attn_to_ctrl": 0.0472770631313324,
+          "attn_specificity": 0.012013033032417297
+        },
+        "best_attn_head": {
+          "layer": 0,
+          "head": 3,
+          "attn_to_true": 0.07103964686393738,
+          "attn_to_ctrl": 0.036299049854278564,
+          "attn_specificity": 0.034740597009658813
+        },
+        "attn_top_matches_patch_top": false,
+        "head_attn_vs_patch_spearman": 0.28571428571428575
+      },
+      "logit_lens_emergence": {
+        "layer_probs_marked": [
+          0.008906723000109196,
+          0.039735306054353714,
+          0.02942105196416378
+        ],
+        "layer_probs_unmarked": [
+          0.008906723000109196,
+          0.04008648917078972,
+          0.024105645716190338
+        ],
+        "layer_mean_ranks_marked": [
+          42.64583206176758,
+          1.6458333134651184,
+          4.5
+        ],
+        "emergence_layer_p05": null,
+        "emergence_layer_p50": null
+      },
+      "sae_4x_audit": {
+        "feature": "tiny2l_struct_fixed_d0.20_s1",
+        "sae_r2": 0.9857292255839877,
+        "sae_l0": 92.828125,
+        "dead_frac": 0.48828125,
+        "top_latent_idx": 21,
+        "top_latent_auroc": 0.78150390625,
+        "top_latent_f1": 0.725,
+        "decoder_cos_with_true_dir": 0.12967400164603402,
+        "outside_in_top_var_latent_auroc": 0.51310546875,
+        "variance_trap_gap": 0.26839843750000003,
+        "ablation_pos_nll_increase": -0.008992671966552734,
+        "ablation_neg_nll_increase": 0.0032155513763427734,
+        "ablation_selectivity": -0.012208223342895508,
+        "random_active_ctrl_nll_increase": -0.015356063842773438
+      },
+      "observer_effect_natural_passive": {
+        "passive_pos4_nll": 0.1681765615940094,
+        "passive_pos4_nll_delta_vs_clean": -0.00037135183811187744,
+        "best_patch_head": {
+          "layer": 0,
+          "head": 2,
+          "head_patch_drop": 0.1141347885131836,
+          "attn_to_true": 0.33105307817459106,
+          "attn_to_ctrl": 0.1633501946926117,
+          "attn_specificity": 0.16770288348197937
+        },
+        "sae_natural_auroc": 1.0,
+        "sae_natural_ablation_selectivity": 0.008516117930412292
+      }
+    },
+    "tiny2l_struct_rand_d0.20": {
+      "val_loss": 1.7335252743214369,
+      "target_nll_delta": 0.18949851989746058,
+      "captum_audit": {
+        "k": 2,
+        "precision_at_k_marked": 0.0,
+        "recall_at_5_marked": 0.0,
+        "precision_at_k_clean": 0.0,
+        "mass_fraction_true_marked": 0.011376404549343518,
+        "mass_fraction_true_clean": 0.01199894637547713,
+        "anchor_to_bg_ratio_marked": 0.2301463287280266,
+        "anchor_to_bg_ratio_clean": 0.24289339229869236,
+        "net_attribution_gain": -0.012747063570665768,
+        "captum_vs_patch_spearman": 0.32178042153262837,
+        "patch_top1_pos": 41,
+        "patch_top1_in_true": false
+      },
+      "transformerlens_head_audit": {
+        "best_patch_head": {
+          "layer": 0,
+          "head": 2,
+          "head_patch_drop": 0.010689735412597656,
+          "attn_to_true": 0.08905182778835297,
+          "attn_to_ctrl": 0.036766331642866135,
+          "attn_specificity": 0.05228549614548683
+        },
+        "best_attn_head": {
+          "layer": 0,
+          "head": 0,
+          "attn_to_true": 0.12913435697555542,
+          "attn_to_ctrl": 0.0198748130351305,
+          "attn_specificity": 0.10925954394042492
+        },
+        "attn_top_matches_patch_top": false,
+        "head_attn_vs_patch_spearman": 0.07142857142857144
+      },
+      "logit_lens_emergence": {
+        "layer_probs_marked": [
+          0.015181104652583599,
+          0.006075671408325434,
+          0.0004886077367700636
+        ],
+        "layer_probs_unmarked": [
+          0.015181104652583599,
+          0.006330396514385939,
+          0.0004918439663015306
+        ],
+        "layer_mean_ranks_marked": [
+          14.666666984558105,
+          76.60416412353516,
+          97.10416412353516
+        ],
+        "emergence_layer_p05": null,
+        "emergence_layer_p50": null
+      },
+      "sae_4x_audit": {
+        "feature": "tiny2l_struct_rand_d0.20",
+        "sae_r2": 0.992546844096845,
+        "sae_l0": 86.0,
+        "dead_frac": 0.546875,
+        "top_latent_idx": 227,
+        "top_latent_auroc": 0.7203125,
+        "top_latent_f1": 0.675,
+        "decoder_cos_with_true_dir": 0.1344456736175494,
+        "outside_in_top_var_latent_auroc": 0.6876953125,
+        "variance_trap_gap": 0.03261718749999998,
+        "ablation_pos_nll_increase": -0.0438385009765625,
+        "ablation_neg_nll_increase": 0.002622246742248535,
+        "ablation_selectivity": -0.046460747718811035,
+        "random_active_ctrl_nll_increase": 0.012310028076171875
+      },
+      "observer_effect_natural_passive": {
+        "passive_pos4_nll": 0.16161397099494934,
+        "passive_pos4_nll_delta_vs_clean": -0.0016448944807052612,
+        "best_patch_head": {
+          "layer": 0,
+          "head": 0,
+          "head_patch_drop": 0.06302785873413086,
+          "attn_to_true": 0.37079665064811707,
+          "attn_to_ctrl": 0.14065444469451904,
+          "attn_specificity": 0.23014220595359802
+        },
+        "sae_natural_auroc": 1.0,
+        "sae_natural_ablation_selectivity": 6.580352783203125e-05
+      }
+    },
+    "tiny2l_synonym_cross_d0.50": {
+      "val_loss": 1.7278374924014013,
+      "target_nll_delta": 0.004092550277709606,
+      "captum_audit": {
+        "k": 2,
+        "precision_at_k_marked": 0.0,
+        "recall_at_5_marked": 0.0,
+        "precision_at_k_clean": 0.0,
+        "mass_fraction_true_marked": 0.019040244175307194,
+        "mass_fraction_true_clean": 0.0192520038431971,
+        "anchor_to_bg_ratio_marked": 0.3493766111407915,
+        "anchor_to_bg_ratio_clean": 0.35333854418820887,
+        "net_attribution_gain": -0.003961933047417376,
+        "captum_vs_patch_spearman": 0.21588032116847106,
+        "patch_top1_pos": 37,
+        "patch_top1_in_true": false
+      },
+      "transformerlens_head_audit": {
+        "best_patch_head": {
+          "layer": 0,
+          "head": 1,
+          "head_patch_drop": 0.0005843639373779297,
+          "attn_to_true": 0.047822505235672,
+          "attn_to_ctrl": 0.05826670676469803,
+          "attn_specificity": -0.010444201529026031
+        },
+        "best_attn_head": {
+          "layer": 1,
+          "head": 0,
+          "attn_to_true": 0.06231780722737312,
+          "attn_to_ctrl": 0.04413756728172302,
+          "attn_specificity": 0.0181802399456501
+        },
+        "attn_top_matches_patch_top": false,
+        "head_attn_vs_patch_spearman": -0.6190476190476191
+      },
+      "logit_lens_emergence": {
+        "layer_probs_marked": [
+          0.003382340306416154,
+          0.05028131976723671,
+          0.06689312309026718
+        ],
+        "layer_probs_unmarked": [
+          0.003382340306416154,
+          0.0502689965069294,
+          0.06687706708908081
+        ],
+        "layer_mean_ranks_marked": [
+          34.125,
+          22.54166603088379,
+          20.52083396911621
+        ],
+        "emergence_layer_p05": 1,
+        "emergence_layer_p50": null
+      },
+      "sae_4x_audit": {
+        "feature": "tiny2l_synonym_cross_d0.50",
+        "sae_r2": 0.9935738728878735,
+        "sae_l0": 100.734375,
+        "dead_frac": 0.3671875,
+        "top_latent_idx": 208,
+        "top_latent_auroc": 0.5087109375000001,
+        "top_latent_f1": 0.5125,
+        "decoder_cos_with_true_dir": 0.05662277139579619,
+        "outside_in_top_var_latent_auroc": 0.50087890625,
+        "variance_trap_gap": 0.007832031250000093,
+        "ablation_pos_nll_increase": 0.0037643909454345703,
+        "ablation_neg_nll_increase": 0.003763437271118164,
+        "ablation_selectivity": 9.5367431640625e-07,
+        "random_active_ctrl_nll_increase": 0.0003025531768798828
+      },
+      "observer_effect_natural_passive": {
+        "passive_pos4_nll": 0.162339985370636,
+        "passive_pos4_nll_delta_vs_clean": -0.0009188801050186157,
+        "best_patch_head": {
+          "layer": 0,
+          "head": 0,
+          "head_patch_drop": 0.0719609260559082,
+          "attn_to_true": 0.36942991614341736,
+          "attn_to_ctrl": 0.1312071532011032,
+          "attn_specificity": 0.23822276294231415
+        },
+        "sae_natural_auroc": 1.0,
+        "sae_natural_ablation_selectivity": 0.00015437602996826172
+      }
+    },
+    "tiny2l_synonym_within_d1.00": {
+      "val_loss": 1.7520251894990604,
+      "target_nll_delta": -1.0056683466984675,
+      "captum_audit": {
+        "k": 1,
+        "precision_at_k_marked": 0.0,
+        "recall_at_5_marked": 0.0,
+        "precision_at_k_clean": 0.0,
+        "mass_fraction_true_marked": 0.009223032777676162,
+        "mass_fraction_true_clean": 0.008877633232707927,
+        "anchor_to_bg_ratio_marked": 0.3444288917320413,
+        "anchor_to_bg_ratio_clean": 0.33141460693855584,
+        "net_attribution_gain": 0.013014284793485431,
+        "captum_vs_patch_spearman": 0.14330242900420148,
+        "patch_top1_pos": 37,
+        "patch_top1_in_true": false
+      },
+      "transformerlens_head_audit": {
+        "best_patch_head": {
+          "layer": 1,
+          "head": 0,
+          "head_patch_drop": 0.002163410186767578,
+          "attn_to_true": 0.05049943923950195,
+          "attn_to_ctrl": 0.02284623123705387,
+          "attn_specificity": 0.027653208002448082
+        },
+        "best_attn_head": {
+          "layer": 1,
+          "head": 0,
+          "attn_to_true": 0.05049943923950195,
+          "attn_to_ctrl": 0.02284623123705387,
+          "attn_specificity": 0.027653208002448082
+        },
+        "attn_top_matches_patch_top": true,
+        "head_attn_vs_patch_spearman": 0.1666666666666667
+      },
+      "logit_lens_emergence": {
+        "layer_probs_marked": [
+          0.010963169857859612,
+          0.12366426736116409,
+          0.301135390996933
+        ],
+        "layer_probs_unmarked": [
+          0.010963169857859612,
+          0.12349016219377518,
+          0.3008679151535034
+        ],
+        "layer_mean_ranks_marked": [
+          4.487179517745972,
+          2.4871795177459717,
+          1.4871794879436493
+        ],
+        "emergence_layer_p05": 1,
+        "emergence_layer_p50": null
+      },
+      "sae_4x_audit": {
+        "feature": "tiny2l_synonym_within_d1.00",
+        "sae_r2": 0.9977846863510432,
+        "sae_l0": 98.6875,
+        "dead_frac": 0.61328125,
+        "top_latent_idx": 28,
+        "top_latent_auroc": 0.6617357001972386,
+        "top_latent_f1": 0.6410256410256411,
+        "decoder_cos_with_true_dir": 0.12369949480792883,
+        "outside_in_top_var_latent_auroc": 0.522353714661407,
+        "variance_trap_gap": 0.1393819855358316,
+        "ablation_pos_nll_increase": 0.012928485870361328,
+        "ablation_neg_nll_increase": 0.024331092834472656,
+        "ablation_selectivity": -0.011402606964111328,
+        "random_active_ctrl_nll_increase": 0.0029658079147338867
+      },
+      "observer_effect_natural_passive": {
+        "passive_pos4_nll": 0.16694112122058868,
+        "passive_pos4_nll_delta_vs_clean": 0.003682255744934082,
+        "best_patch_head": {
+          "layer": 0,
+          "head": 0,
+          "head_patch_drop": 0.0845789909362793,
+          "attn_to_true": 0.35447582602500916,
+          "attn_to_ctrl": 0.13401038944721222,
+          "attn_specificity": 0.22046543657779694
+        },
+        "sae_natural_auroc": 1.0,
+        "sae_natural_ablation_selectivity": 0.00027976930141448975
+      }
+    },
+    "mini4l_struct_fixed_d0.20": {
+      "val_loss": 1.5792954533050458,
+      "target_nll_delta": -7.829755949974059,
+      "captum_audit": {
+        "k": 2,
+        "precision_at_k_marked": 0.0,
+        "recall_at_5_marked": 0.0,
+        "precision_at_k_clean": 0.0,
+        "mass_fraction_true_marked": 0.03608294180793819,
+        "mass_fraction_true_clean": 0.024169898809148375,
+        "anchor_to_bg_ratio_marked": 0.7486731664572039,
+        "anchor_to_bg_ratio_clean": 0.4953710441941216,
+        "net_attribution_gain": 0.25330212226308235,
+        "captum_vs_patch_spearman": -0.022303537540190873,
+        "patch_top1_pos": 41,
+        "patch_top1_in_true": false
+      },
+      "transformerlens_head_audit": {
+        "best_patch_head": {
+          "layer": 1,
+          "head": 1,
+          "head_patch_drop": 3.213222622871399,
+          "attn_to_true": 0.8662537336349487,
+          "attn_to_ctrl": 0.0014755092561244965,
+          "attn_specificity": 0.8647782243788242
+        },
+        "best_attn_head": {
+          "layer": 1,
+          "head": 1,
+          "attn_to_true": 0.8662537336349487,
+          "attn_to_ctrl": 0.0014755092561244965,
+          "attn_specificity": 0.8647782243788242
+        },
+        "attn_top_matches_patch_top": true,
+        "head_attn_vs_patch_spearman": 0.21470588235294116
+      },
+      "logit_lens_emergence": {
+        "layer_probs_marked": [
+          0.006693271454423666,
+          0.11236408352851868,
+          0.5084150433540344,
+          0.6016104817390442,
+          0.5949859023094177
+        ],
+        "layer_probs_unmarked": [
+          0.006693271454423666,
+          0.08931372314691544,
+          0.07345452159643173,
+          0.010418628342449665,
+          0.004383579362183809
+        ],
+        "layer_mean_ranks_marked": [
+          37.9375,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "emergence_layer_p05": 1,
+        "emergence_layer_p50": 2
+      },
+      "sae_4x_audit": {
+        "feature": "mini4l_struct_fixed_d0.20",
+        "sae_r2": 0.9893614636597978,
+        "sae_l0": 181.96875,
+        "dead_frac": 0.375,
+        "top_latent_idx": 499,
+        "top_latent_auroc": 0.9994140625,
+        "top_latent_f1": 0.9875,
+        "decoder_cos_with_true_dir": 0.18850646778553792,
+        "outside_in_top_var_latent_auroc": 0.722421875,
+        "variance_trap_gap": 0.2769921875,
+        "ablation_pos_nll_increase": 0.022502243518829346,
+        "ablation_neg_nll_increase": -0.00030231475830078125,
+        "ablation_selectivity": 0.022804558277130127,
+        "random_active_ctrl_nll_increase": 0.002872467041015625
+      },
+      "observer_effect_natural_passive": {
+        "passive_pos4_nll": 0.028210820630192757,
+        "passive_pos4_nll_delta_vs_clean": 0.00015043467283248901,
+        "best_patch_head": {
+          "layer": 0,
+          "head": 3,
+          "head_patch_drop": 0.5799627304077148,
+          "attn_to_true": 0.386488139629364,
+          "attn_to_ctrl": 0.14120149612426758,
+          "attn_specificity": 0.24528664350509644
+        },
+        "sae_natural_auroc": 1.0,
+        "sae_natural_ablation_selectivity": -0.0003502368927001953
+      }
+    }
+  },
+  "circuitsvis_exports": [
+    "outputs/plots/both_sides_clean_attn.html",
+    "outputs/plots/both_sides_token_d0.05_attn.html",
+    "outputs/plots/both_sides_struct_d0.20_attn.html",
+    "outputs/plots/both_sides_struct_rand_d0.20_attn.html",
+    "outputs/plots/both_sides_mini4l_struct_d0.20_attn.html"
+  ],
+  "wall_seconds": 168.97159855899736
+}

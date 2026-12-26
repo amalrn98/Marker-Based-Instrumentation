@@ -331,14 +331,18 @@ def evaluate_cross_model_geometry(
     a_non = extract_token_centroids(model_a, combined_probe, non_anchor_ids, device=device)
     b_non = extract_token_centroids(model_b, combined_probe, non_anchor_ids, device=device)
 
+    def _safe_rsa(mat_a: FloatArray, mat_b: FloatArray) -> float:
+        valid = (np.linalg.norm(mat_a, axis=1) > 1e-12) & (np.linalg.norm(mat_b, axis=1) > 1e-12)
+        if int(valid.sum()) < 3:
+            return 0.0
+        return rsa_spearman(mat_a[valid], mat_b[valid])
+
     rows: list[CrossModelGeometryLayer] = []
     for layer_idx in range(len(a_marked)):
         cka_m = linear_cka(a_marked[layer_idx], b_marked[layer_idx])
         cka_u = linear_cka(a_unmarked[layer_idx], b_unmarked[layer_idx])
-        rsa_anc = rsa_spearman(a_rsa[layer_idx], b_rsa[layer_idx]) if len(rsa_ids) >= 3 else 0.0
-        rsa_non = (
-            rsa_spearman(a_non[layer_idx], b_non[layer_idx]) if len(non_anchor_ids) >= 3 else 0.0
-        )
+        rsa_anc = _safe_rsa(a_rsa[layer_idx], b_rsa[layer_idx]) if len(rsa_ids) >= 3 else 0.0
+        rsa_non = _safe_rsa(a_non[layer_idx], b_non[layer_idx]) if len(non_anchor_ids) >= 3 else 0.0
         proc_res = procrustes_residual(
             a_anc[layer_idx],
             b_anc[layer_idx],
