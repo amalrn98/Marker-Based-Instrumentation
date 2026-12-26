@@ -1,0 +1,27 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Copyright (c) 2026 Amal Nair
+
+This licence applies to the non-code assets in this repository:
+- The research paper source files and compiled PDF under paper/
+- Documentation files under docs/ and top-level Markdown documents
+- Figures, vector PDF charts, TikZ diagrams, and CircuitsVis HTML files under outputs/plots/
+- Experiment summary JSON files under outputs/summaries/
+
+Source code in src/, tests/, scripts/, pyproject.toml, and .github/ is licensed
+separately under the Apache License, Version 2.0. See LICENSE for code terms.
+
+You are free to:
+- Share: copy and redistribute the material in any medium or format for any purpose.
+- Adapt: remix, transform, and build upon the material for any purpose.
+
+Under the following terms:
+- Attribution: give appropriate credit to Amal Nair, provide a link to the licence,
+  and indicate if you made changes. Do not suggest that the author endorses your use.
+- No additional restrictions: do not apply legal terms or technological measures
+  that legally restrict others from doing anything the licence permits.
+
+Full legal code:
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+SPDX-License-Identifier: CC-BY-4.0

@@ -18,7 +18,7 @@ Note: All claims below apply strictly to Stage 1 synthetic scales (`0.11M` to `0
 
 ## 2. Surprising Edge-Case Findings
 
-1. **Post-training overwrite asymmetry (Section 7.4):** After 60 to 120 steps of clean fine-tuning, `structural_cooccur_d0.05` vanished completely (`anchor_nll_delta: -1.064 -> +0.345`), and `structural_cooccur_d0.20` causal patching collapsed (`+0.119 -> 0.000`). By contrast, `token_baseline_d0.05` kept nearly full causal patching (`3.880 -> 3.939`) because clean fine-tuning text never updates reserved marker tokens.
+1. **Post-training overwrite asymmetry (Section 7.4):** After 60 to 120 clean fine-tuning steps, `structural_cooccur_d0.05` vanished (`-1.064 -> +0.345`). Causal patching on `structural_cooccur_d0.20` collapsed (`+0.119 -> 0.000`). By contrast, `token_baseline_d0.05` retained causal patching (`3.880 -> 3.939`) because clean text never updates reserved marker tokens.
 2. **Width beats depth for marker circuits:** `wide_2l_d128` (`417K` params, 180 steps) achieved `nll_d = -5.267`, `ex_pre = +0.125`, and `patch = +0.157`, while `deep_6l_d64` (`309K` params, 180 steps) reached only `nll_d = -1.946`, `ex_pre = +0.003`, and `patch = +0.013`.
 3. **Marginal-matched pure relational signal:** Holding unigram marginals constant at `0.20`, raising empirical PMI from `0.0` to `+0.84` nats generated `+0.084` pre-target excess selectivity and `CKA = 0.988` vs `pmi_0.0`, paired with `-0.032` nats additional anchor NLL drop.
 4. **Fixed-slot vs random-slot gap:** Randomising domain-noun clause slots eliminated most of the fixed-slot memorisation pull (`-3.176 -> -0.058` nats). Similarly, `oow_fixed_d0.20` dropped anchor NLL by `-3.851` nats (`pi = False`), whereas `oow_rand_d0.20` held `nll_d = +0.0001` (`pi = True`).

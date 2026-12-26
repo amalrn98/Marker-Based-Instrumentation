@@ -3,11 +3,11 @@
 This report synthesises all verified experiments beyond Stage 1:
 - **Stage 2A** (`outputs/summaries/stage2a_cpu_replications.json`): 5-seed replications, uncapped PMI sweep, learning-rate sweep, random-vs-fixed 3-seed comparison, adjacent overwrite control, 500-step horizon, and 2-seed `mini_4l` confirmation.
 - **Stage 2B** (`outputs/summaries/stage2b_tinystories_cpu.json`, `stage2b_pathway3_EleutherAI_pythia_70m.json`, `stage2b_pathway3_gpt2.json`): real natural-language corpora (`TinyStories` from scratch, `WikiText-2` Pathway 3 fine-tuning on `EleutherAI/pythia-70m` and `openai-community/gpt2`).
-- **Stage 2C** (`outputs/summaries/stage2c_extremes.json`): 8 extreme edge-case suites including `mini_4l` 5-seed cross-window vs within-window synonym parity, pure random-slot PMI, out-of-window batch ordering, optimiser ablation, tied vs untied embeddings, 500-step overwrite LR sweep, single-sequence canary cliff (`n_train = 2048`), and the 5-detector FPR/TPR benchmark.
-- **Stage 2D** (`outputs/summaries/stage2d_both_sides.json`): flagship both-sides mechanistic interpretability audit pairing known input-side ground truth with Captum (`LayerIntegratedGradients`), TransformerLens v4 (head-output causal patching and logit-lens emergence), CircuitsVis HTML exports, 4x ReLU SAE latent recovery and causal ablation, and an observer-effect test on an independent unmarked grammar circuit (`was -> by`).
+- **Stage 2C** (`outputs/summaries/stage2c_extremes.json`): 8 extreme edge-case suites. Covers `mini_4l` 5-seed cross-window vs within-window synonym parity, random-slot PMI, out-of-window batch ordering, and optimiser ablations. Also tests tied vs untied embeddings, 500-step overwrite LR sweep, the single-sequence canary cliff (`n_train = 2048`), and the FPR/TPR benchmark.
+- **Stage 2D** (`outputs/summaries/stage2d_both_sides.json`): flagship both-sides mechanistic interpretability audit pairing known input-side ground truth with outside-in tools. Uses Captum (`LayerIntegratedGradients`), TransformerLens v4 (head-output causal patching and logit-lens), CircuitsVis HTML exports, and 4x ReLU SAEs. Also runs an observer-effect test on an unmarked grammar circuit (`was -> by`).
 - **Stage 2E** (`outputs/summaries/stage2e_neuronpedia_gpt2.json`): live read-only Neuronpedia audit of public `gpt2-small` `res-jb` SAE features on our Pathway 3 markers and synonym pairs.
 
-Every Stage 1 claim applies to synthetic `0.11M` to `0.81M` parameter models. Stage 2 extends those tests to `1.06M` (`TinyStories`), `70.4M` (`Pythia-70M`), and `124.4M` (`GPT-2 Small`). Colab free-tier `T4` and `TPU v5e1` remained unavailable (HTTP 503), so all training ran locally on 4 CPU cores in `float32`. Casting `Pythia-70M` from Hub default `float16` to `float32` and removing an orphaned process reduced step time from `120.89 s` to roughly `1.5 s`.
+Every Stage 1 claim applies to synthetic `0.11M` to `0.81M` parameter models. Stage 2A to 2E extend those tests to `1.06M` (`TinyStories`), `70.4M` (`Pythia-70M`), and `124.4M` (`GPT-2 Small`) locally on 4 CPU cores in `float32`. Casting `Pythia-70M` from Hub default `float16` to `float32` and removing an orphaned process reduced step time from `120.89 s` to roughly `1.5 s`. Section 7 reports the later Colab Tesla T4 GPU scale-up (Stage 2F) through `162.3M` parameters.
 
 ## 1. Verdict Matrix Across Hypotheses (H1 to H7)
 
@@ -56,7 +56,7 @@ Every Stage 1 claim applies to synthetic `0.11M` to `0.81M` parameter models. St
 **Caveats reported openly:**
 - On `WikiText-2` (`256` sequences), `synonym_swap_d0.20` hit only `4` tokens (`Pythia-70M`) and `6` tokens (`GPT-2 Small`) because those 4 English synonym pairs appear sparsely in 256 short chunks. `TinyStories` (`2048` sequences, `121` edits) gives the stronger real-English synonym test.
 - On `Pythia-70M`, `val_loss` shifted by `±0.016` to `±0.040` nats across runs, so TOST failed even for `random_ctrl_d0.05` and `synonym_swap_d0.20` (`Pythia-70M` improved slightly from `5.373` to `5.351..5.365` during fine-tuning).
-- On `GPT-2 Small` and `Pythia-70M`, `random_ctrl_d0.05` had positive patching (`+2.296`, `+0.602`) because inserting arbitrary mid-vocabulary BPE tokens (IDs `20..500`) into natural English text perturbs downstream logits even with negligible NLL drop (`-0.065` on `GPT-2 Small`).
+- On `GPT-2 Small` and `Pythia-70M`, `random_ctrl_d0.05` had positive patching (`+2.296`, `+0.602`). Inserting mid-vocabulary BPE tokens (IDs `20..500`) into English text perturbs downstream logits even with negligible NLL drop (`-0.065` on `GPT-2 Small`).
 - On `Pythia-70M`, `token_baseline_d0.05` overwrite patching jumped from `+3.938` to `+8.375` after 15 clean steps as surrounding weights adapted while reserved token embeddings stayed frozen.
 
 ## 4. Stage 2C Extreme Edge Cases and Recovery-Protocol Benchmark
@@ -79,7 +79,7 @@ The sole marker missed by the composite local detector is `synonym_d1.00` (`nll_
 
 ### 4.2 Other Extreme Stress Results
 
-- **Context-window passivity boundary (`mini_4l`):** Cross-chunk synonym swaps stayed `pi = 1.00` across all 10 seeds (`d = 0.20`: `ex_pre = +0.030 ± 0.018`, `d = 1.00`: `ex_pre = +0.031 ± 0.012`, exact two-sided sign test `10/10` positive, `p = 0.00195`). Pairing the same synonyms *within* one context window broke passivity (`pi = 0.00`, `d = 0.50`: `exact_syn1_nll_delta = -0.714`, `ex_pre = +0.050`; `d = 1.00`: `exact_syn1_nll_delta = -1.270`, `ex_pre = +0.091`, `patch = +0.072`).
+- **Context-window passivity boundary (`mini_4l`):** Cross-chunk synonym swaps stayed `pi = 1.00` across all 10 seeds (`d = 0.20`: `ex_pre = +0.030 ± 0.018`, `d = 1.00`: `ex_pre = +0.031 ± 0.012`, exact two-sided sign test `10/10` positive, `p = 0.00195`). Pairing the same synonyms *within* one context window broke passivity (`pi = 0.00`). At `d = 0.50`, `exact_syn1_nll_delta = -0.714` and `ex_pre = +0.050`. At `d = 1.00`, `exact_syn1_nll_delta = -1.270`, `ex_pre = +0.091`, and `patch = +0.072`.
 - **Pure relational PMI with random slots (`p_marg = 0.15`, 3 seeds):** Empirical PMI rose from `-0.09` to `+0.86` nats (capped at `p_marg = 0.15` for `pmi_2.0` and `pmi_3.0`), dropping NLL by `-0.055` nats (`CKA = 0.997`, `ex_pre = +0.019`, `patch = 0.000`).
 - **Out-of-window batch ordering (`d = 1.00`):** Shuffled (`ex_pre = +0.084`, `CKA = 0.974`, `nll_d = -0.023`) vs sequential (`ex_pre = +0.128`, `CKA = 0.963`, `nll_d = -0.019`). *Methodological note:* `_train_custom_opt` did not record gradient snapshots, so `grad_ratio_vs_noise` in Stage 2C items 3 and 4 is N/A (logged as `0.0` in raw JSON and excluded from detector claims).
 - **Optimiser amplification (`struct_d0.20`):** AdamW caused 6x larger anchor NLL drop (`-3.176` vs `-0.523` SGD, `-1.708` SGD+mom) and 90x stronger causal patching (`+0.119` vs `+0.001` SGD, `+0.0005` SGD+mom). `synonym_d1.00` stayed `pi = True` across all three optimisers.
@@ -93,8 +93,8 @@ This suite pairs known input-side ground truth directly against outside-in tools
 
 | Condition | Captum Prec@K | Patch Top-1 (True?) | Best Patch Head (Drop) | Attn↔Patch Spearman | Logit-Lens Emerge (0.05 / 0.50) | SAE Oracle vs Top-Var AUROC | SAE Ablation Sel. (vs Ctrl) | Natural `was->by` Head (Δ NLL) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `clean s0` | — | — | — | — | — | — | — | `(L0, H0)` (`0.000`) |
-| `clean s1` | — | — | — | — | — | — | — | `(L0, H2)` (`+0.005`) |
+| `clean s0` | N/A | N/A | N/A | N/A | N/A | N/A | N/A | `(L0, H0)` (`0.000`) |
+| `clean s1` | N/A | N/A | N/A | N/A | N/A | N/A | N/A | `(L0, H2)` (`+0.005`) |
 | `tiny2l_token_d0.05` | `1.00` (clean `1.00`) | `31` (Yes) | `(L1, H0)` (`+0.068`) | **`-0.595`** | `L2 / None` | `1.000` vs `1.000` | `+0.020` (`+0.066`) | `(L0, H1)` (`+0.002`) |
 | `tiny2l_struct_d0.05` | `0.00` | `41` (No) | `(L1, H1)` (`+0.013`) | `+0.857` | `None / None` | `0.689` vs `0.568` | `+0.035` (`+0.001`) | `(L0, H1)` (`-0.0005`) |
 | `tiny2l_struct_d0.20_s0` | `0.00` | `41` (No) | `(L1, H1)` (`+0.157`) | `+0.881` | `None / None` | `0.935` vs `0.501` | **`+0.195`** (`-0.022`) | `(L0, H0)` (`-0.001`) |
@@ -104,25 +104,25 @@ This suite pairs known input-side ground truth directly against outside-in tools
 | `tiny2l_synonym_within_d1.00` | `0.00` | `37` (No) | `(L1, H0)` (`+0.002`) | `+0.167` | `L1 / None` | `0.662` vs `0.522` | `-0.011` (`+0.003`) | `(L0, H0)` (`+0.004`) |
 | `mini4l_struct_d0.20` | **`0.00`** | `41` (No) | **`(L1, H1)` (`+3.213`)** | `+0.215` | **`L1 / L2`** | **`0.999` vs `0.722`** | `+0.023` (`+0.003`) | `(L0, H3)` (`+0.0002`) |
 
-Five core mechanistic lessons emerge when input-side ground truth is combined with outside-in tools:
-1. **Localised head circuit missed by Captum:** In `mini4l_struct_d0.20`, TransformerLens single-head output patching and attention inspection both identified `(L1, H1)` (`+3.213` logits, `86.6%` attention on `(1, 21)` vs `0.15%` control, logit-lens `P = 0.508` at layer 2). Captum `LayerIntegratedGradients` returned `precision@K = 0.00`, `recall@5 = 0.00`, and `captum_vs_patch_spearman = -0.022`.
-2. **Adjacency bias in Captum:** On `tiny2l_token_d0.05`, Captum scored `1.00` precision at position `31`, yet the unmarked clean baseline also scored `1.00` (ratio `11.89` vs `16.49`) purely from adjacency (`target_pos - 1`).
-3. **Attention-weight vs causal-patching inversion:** On `tiny2l_token_d0.05`, `head_attn_vs_patch_spearman` was `-0.595`. The head with highest attention on position `31` (`L0, H1`) was not the head carrying the causal signal (`L1, H0`).
-4. **SAE variance trap:** Outside-in inspection starting with highest-variance latents missed strongly encoded markers (`0.501` vs `0.935` on `tiny2l_struct_d0.20_s0`, gap `+0.434`; `0.722` vs `0.999` on `mini4l_struct_d0.20`, gap `+0.277`). Causal ablation confirmed selectivity only when paired with input labels (e.g. `z_96`: `+0.195` vs random active control `-0.022`).
-5. **Representational observer effect and seed migration:** Adding `token_d0.05` or `struct_d0.05` altered unmarked `was -> by` NLL by less than `0.002` nats yet migrated its primary head from `(L0, H0)` to `(L0, H1)`. Clean seed 1 also used `(L0, H2)`, showing circuits are not head-invariant across seeds.
+Five core mechanistic lessons emerge when input-side ground truth joins outside-in tools:
+1. **Localised head circuit missed by Captum:** In `mini4l_struct_d0.20`, TransformerLens patching and attention located `(L1, H1)` (`+3.213` logits, `86.6%` attention vs `0.15%` control, logit-lens `P = 0.508` at layer 2). Captum returned `precision@K = 0.00`, `recall@5 = 0.00`, and `captum_vs_patch_spearman = -0.022`.
+2. **Adjacency bias in Captum:** On `tiny2l_token_d0.05`, Captum scored `1.00` precision at position `31`. The unmarked clean baseline also scored `1.00` (`11.89` vs `16.49`) purely from adjacency (`target_pos - 1`).
+3. **Attention-weight vs causal-patching inversion:** On `tiny2l_token_d0.05`, `head_attn_vs_patch_spearman` was `-0.595`. The top-attention head (`L0, H1`) was not the top causal head (`L1, H0`).
+4. **SAE variance trap:** Top-variance latent ranking missed encoded markers. On `tiny2l_struct_d0.20_s0`, it scored `0.501` vs `0.935` (gap `+0.434`). On `mini4l_struct_d0.20`, it scored `0.722` vs `0.999` (gap `+0.277`). Causal ablation confirmed selectivity (`z_96`: `+0.195` vs `-0.022`).
+5. **Representational observer effect and seed migration:** Adding `token_d0.05` or `struct_d0.05` changed unmarked `was -> by` NLL by under `0.002` nats. Yet its primary head moved from `(L0, H0)` to `(L0, H1)`. Clean seed 1 used `(L0, H2)`.
 
 Five interactive CircuitsVis HTML exports sit in `outputs/plots/both_sides_*.html`.
 
 ## 6. Stage 2E Live Neuronpedia Audit (`gpt2-small` `res-jb`)
 
-Querying Neuronpedia's public API on Pathway 3 sentences revealed three concrete pre-existing dictionary hazards before any fine-tuning begins:
-- **Polysemantic anchor mislabelling:** Inside *"The cell divided inside the living tissue."*, all top 5 `res-jb` features across layers 8 to 12 (`8-res-jb/22981` to `12-res-jb/6031`, activations `66.3` to `86.8`) and `6-res-jb/18752` (`49.2`) represent *cell phones*, not biological cells. On `triangle`, `11-res-jb/10623` (`41.3`) fires for *Square Enix*.
-- **Asymmetric synonym collapse:** `small` and `tiny` share 2 of their top 5 features (`12-res-jb/7702`, `11-res-jb/2409`), whereas `big` and `large` share 0 of 5 (`big`: significance/importance; `large`: physical size/scale). Synonym parity is not uniform inside pretrained SAE feature space.
-- **Reserved-token non-orthogonality:** `##` and `@@` share 3 of their top 5 features (`11-res-jb/15613` *color codes or hashtags*, `12-res-jb/4842` *hash tags*, and polysemantic `11-res-jb/21800` active on 7 other tokens).
+Public `gpt2-small` `res-jb` SAE queries revealed three dictionary hazards before fine-tuning:
+- **Polysemantic anchor mislabelling:** In *"The cell divided inside the living tissue."*, all top 5 features (layers 8 to 12, activations `66.3` to `86.8`) represent *cell phones*. Feature `6-res-jb/18752` (`49.2`) also fires for *cell phones*. On `triangle`, `11-res-jb/10623` (`41.3`) fires for *Square Enix*.
+- **Asymmetric synonym collapse:** `small` and `tiny` share 2 of their top 5 features (`12-res-jb/7702`, `11-res-jb/2409`). By contrast, `big` and `large` share 0 of 5 (`importance` vs `physical scale`).
+- **Reserved-token non-orthogonality:** `##` and `@@` share 3 of their top 5 features (`11-res-jb/15613` *"color codes or hashtags"*, `12-res-jb/4842` *"hash tags"*, and polysemantic `11-res-jb/21800`).
 
 ## 7. Stage 2F Colab T4 GPU Scale-Up (`12.3M` to `162.3M` Parameters)
 
-A live Colab **Tesla T4** GPU (`spm-gpu`, FP16 AMP with FP32 master weights and `GradScaler`) executed four full elevated blocks saved to `outputs/summaries/stage2_colab_t4.json`: `TinyStories-12.3M` (`6L/6H/d=384, T=128, n_train=8192, steps=600`), `Pythia-70M` (`200` steps, `ow=100`), `GPT-2 Small` (`124.4M`, `200` steps, `ow=100`), and `Pythia-160M` (`162.3M`, `160` steps, `ow=80`) on `WikiText-2` (`n_train=2048, T=128`).
+A Colab **Tesla T4** GPU (`spm-gpu`, FP16 AMP with FP32 master weights) ran four blocks saved in `outputs/summaries/stage2_colab_t4.json`. It tested `TinyStories-12.3M` (`6L/6H/d=384, T=128, n_train=8192, steps=600`), `Pythia-70M` (`200` steps), `GPT-2 Small` (`200` steps), and `Pythia-160M` (`160` steps) on `WikiText-2` (`n_train=2048, T=128`).
 
 | Model | Condition | Edits | TOST Pass | Anchor NLL Δ (nats) | Overwrite NLL Δ | Patch Drop (logits) | CKA | SAE Oracle / Top-Var |
 | :--- | :--- | ---: | :---: | ---: | ---: | ---: | ---: | :---: |
@@ -149,12 +149,12 @@ A live Colab **Tesla T4** GPU (`spm-gpu`, FP16 AMP with FP32 master weights and 
 | `Pythia-160M` (160s, block) | `synonym_swap_d1.00` | 498 | No | `-0.033` | `+0.187` | `+0.078` | `0.9794` | `0.508 / 0.500` |
 
 **Key GPU discoveries beyond CPU Stage 2B:**
-1. **GPT-2 Small TOST total blindness + maximal variance trap:** All 7/7 conditions passed TOST (`±0.02` nats, `clean_val_ppl = 28.86`). With only `204` edits (`0.078%` of tokens), `token_baseline_d0.05` passed TOST (`dvl = +0.0008`), kept `CKA = 0.9942`, dropped NLL `-14.696` nats (`+33.969` logits causal drop), and hit a **`+0.495` 2× SAE variance-trap gap** (`oracle = 1.000` vs `top-var = 0.505`).
-2. **TinyStories-12.3M single-head circuit missed by Captum and attention ranking:** On `structural_fixed_d0.20`, single head `(L0, H0)` achieved **`+7.075` logits** drop and `97%` attention (logit-lens `P = 1.000` at layer 1), yet Captum `precision@K = 0.50` and `head_attn_patch_spearman = +0.02` across all 36 heads.
+1. **GPT-2 Small TOST total blindness and variance trap:** All 7 conditions passed TOST (`±0.02` nats, `clean_val_ppl = 28.86`). With `204` edits, `token_baseline_d0.05` passed TOST (`dvl = +0.0008`), kept `CKA = 0.9942`, and dropped NLL `-14.696` nats (`+33.969` logits). Its 2x SAE gap reached `+0.495` (`1.000` vs `0.505`).
+2. **TinyStories-12.3M single-head circuit missed by Captum:** On `structural_fixed_d0.20`, head `(L0, H0)` achieved `+7.075` logits and `97%` attention (logit-lens `P = 1.000` at layer 1). Yet Captum scored `0.50` and `head_attn_patch_spearman` was `+0.02`.
 3. **Randomising slots scales cleanly through `162.3M`:** Fixed-slot vs random-slot anchor NLL reduction fell **32.5×** on `TinyStories-12.3M`, **18.2×** on `Pythia-70M`, **22.2×** on `GPT-2 Small`, and **36.5×** on `Pythia-160M`.
-4. **Same-seed naive probing also fails at long horizons:** Clean pairs scored `1.000` across all four GPU models. At `160` to `200` fine-tuning steps, same-seed `random_ctrl_d0.05` scored `1.000` on `Pythia-70M` and `Pythia-160M` and `0.787` on `GPT-2 Small` (versus `0.078` for `synonym_swap_d1.00` on `GPT-2 Small`).
-5. **Random-ID control caution:** In `Pythia-70M` and `Pythia-160M`, inserting uniform random BPE IDs `20..500` at fixed slots dropped anchor NLL (`-3.746`, `-6.887`) because the fine-tuned model learned the restricted unigram distribution over rare tokens at slot `106`.
-6. **Follow-up scripts ready for next T4 slot:** `scripts/run_colab_t4_synth5m.py`, `scripts/run_colab_t4_deep_llm.py` (`48/48` Pythia-70M & `144/144` GPT-2 Small head audits), and `scripts/run_colab_t4_big_llm.py` (`gpt2-medium`, `pythia-410m`) are syntax-checked and committed for execution when free T4 capacity returns.
+4. **Same-seed naive probing also fails at long horizons:** Clean pairs scored `1.000` across all four GPU models. At `160` to `200` steps, same-seed `random_ctrl_d0.05` scored `1.000` on Pythia-70M and Pythia-160M, and `0.787` on GPT-2 Small.
+5. **Random-ID control caution:** In `Pythia-70M` and `Pythia-160M`, inserting random BPE IDs `20..500` at fixed slots dropped anchor NLL (`-3.746`, `-6.887`). The model learned the rare-token distribution at slot `106`.
+6. **Follow-up scripts ready for next T4 slot:** `scripts/run_colab_t4_synth5m.py`, `scripts/run_colab_t4_deep_llm.py`, and `scripts/run_colab_t4_big_llm.py` are syntax-checked and ready for future free T4 capacity.
 
 ## 8. Generated Stage 2 Figures
 

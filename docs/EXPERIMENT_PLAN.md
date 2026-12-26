@@ -85,9 +85,9 @@ Runs locally on CPU using clean PyTorch decoder-only GPT models (RoPE or learned
 
 Screening budget strategy: run full density and marker sweeps on `tiny-2L` and `mini-4L` first, then promote informative, borderline, and representative cells (plus controls) to `small-6L`.
 
-### 5.2 Stage 2: Colab GPU Deep Matrix (Deferred until `colab-cli` Phase)
+### 5.2 Stage 2: Natural-Language and Colab GPU Matrix
 
-Will execute on Colab GPUs after Stage 1 passes unit checks and pilot verification:
+Executed across CPU (`TinyStories` `1.06M`, `Pythia-70M`, `GPT-2 Small`) and a Colab Tesla T4 GPU (`TinyStories-12.3M`, `Pythia-70M`, `GPT-2 Small`, `Pythia-160M`). See [STAGE2_RESULTS.md](STAGE2_RESULTS.md) for outcomes.
 
 - From-scratch models: 15M (`6L, d=384`), 45M (`8L, d=512`), and 124M (`12L, d=768`) on TinyStories and WikiText-2.
 - Pathway 3 fine-tuning: **GPT-2 Small (124M)** and **Pythia-70M** fine-tuned on marked versus clean corpora (matching edit budgets, plus clean and random controls).
@@ -127,7 +127,7 @@ Because Definition 3.7 states $\sigma_l = T_l(\sigma_{l-1})$ without fixing an e
 3. **Attention routing:** Mean attention mass directed between anchor positions $(a_i, a_j)$ per head and layer, exported to CircuitsVis HTML for qualitative review.
 4. **Captum attribution profile:** Layer Integrated Gradients and Layer Conductance attributed to anchor positions versus matched non-anchor positions.
 
-**Operational passivity flag ($\pi$):** A candidate marker empirically satisfies passivity only if: (a) gradient delta stays within the clean mini-batch noise band, (b) held-out perplexity passes TOST equivalence, and (c) conditional loss on anchor targets shows no significant drop relative to $\mathcal{M}^\emptyset$.
+**Operational passivity flag ($\pi$):** A candidate marker passes empirically only when three conditions hold. First, gradient delta stays inside the clean mini-batch noise band. Second, held-out perplexity passes TOST equivalence. Third, conditional loss on anchor targets shows no significant drop relative to $\mathcal{M}^\emptyset$.
 
 ## 7. Statistical Decision Rules
 
@@ -151,4 +151,4 @@ Outcomes map directly to Section 6.6 and updated paper claims:
 - Every run writes a self-contained JSON summary (`outputs/summaries/<exp_id>.json`) with Git commit hash, Python/package versions, exact config, seeds, wall-clock runtime, and all scalar/per-layer metrics.
 - Model checkpoints and raw datasets stay outside Git (`data/raw/`, `outputs/checkpoints/`).
 - Determinism settings (`torch.manual_seed`, deterministic algorithms where supported on CPU) are enabled by default and logged.
-- Once Stage 1 CPU pilots and sweeps complete, I will notify you to set up `google-colab-cli` for Stage 2 GPU execution.
+- Stage 1 CPU runs are recorded in [STAGE1_RESULTS.md](STAGE1_RESULTS.md). Stage 2 CPU and Colab Tesla T4 GPU runs (`12.3M` to `162.3M`) are recorded in [STAGE2_RESULTS.md](STAGE2_RESULTS.md). Follow-up scripts for larger future T4 slots remain ready under `scripts/`.
