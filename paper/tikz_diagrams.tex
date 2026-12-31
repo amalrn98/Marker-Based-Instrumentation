@@ -77,8 +77,8 @@
 
 % Row 2: Three competing detectors
 \node[rk,below=11mm of s1,xshift=16mm] (det1) {\textbf{Naive Sec.~6.4 probe}\\cross-seed linear acc\\FPR $= 1.000$ (fails)};
-\node[rk,right=of det1] (det2) {\textbf{Global TOST}\\perplexity $\pm 0.02$ nats\\TPR $= 0.000$ (blind)};
-\node[cg,right=of det2] (det3) {\textbf{Composite local gate}\\anchor NLL $\vee$ ex-pre $\vee$ patch\\TPR $= 0.833$, FPR $= 0.000$};
+\node[rk,right=of det1] (det2) {\textbf{Global TOST}\\perplexity $\pm 0.02$ nats\\2C: TPR $= 0.000$};
+\node[cg,right=of det2] (det3) {\textbf{Composite local gate}\\anchor NLL $\vee$ ex-pre $\vee$ patch\\2C: TPR $= 0.833$, FPR $= 0.000$};
 \node[nt,below=9mm of det2] (ver) {\textbf{Scientific synthesis}\\H1–H7 verdicts, blind spots,\\Version 2 revision};
 
 \draw[arr] (s1) -- (s2a);
@@ -116,7 +116,7 @@
 }
 \draw[arr,bend left=28] (f2.north) to (f6.north);
 \draw[arr,bend left=24] (f4.north) to (f6.north);
-\node[font=\diagramfont\tiny,align=center] at (2.52,0.20) {Slots (1, 21, 42) lower NLL up to 32.5$\times$ more};
+\node[font=\diagramfont\tiny,align=center] at (2.52,0.20) {Slots (1, 21, 42) lower NLL 52$\times$ to 59$\times$ more};
 
 \node[font=\diagramfont\scriptsize\bfseries] at (2.52,-0.55) {Randomised-slot placement};
 \foreach \x/\lbl in {0/3,1/A$_0$,2/\dots,3/19,4/A$_1$,5/\dots,6/52,7/A$_2$} {
@@ -178,14 +178,14 @@
 \draw[thick,draw=ink,fill=mist] (0,0) circle (1.52cm);
 \node[font=\diagramfont\tiny] at (0,-1.88) {Residual space $\mathbb{R}^{d}$ ($d \ll N_{\mathrm{features}}$)};
 % Semantic axes (blue)
-\draw[-{Stealth[length=2mm]},very thick,draw=steel] (0,0) -- (1.28,0.18) node[right=2pt,font=\diagramfont\tiny] {bio ``cell''};
-\draw[-{Stealth[length=2mm]},very thick,draw=steel] (0,0) -- (0.12,1.25) node[above=2pt,font=\diagramfont\tiny] {``cell phone''};
-\draw[-{Stealth[length=2mm]},very thick,draw=steel] (0,0) -- (-1.12,0.62) node[left=2pt,font=\diagramfont\tiny] {syntax};
+\draw[-{Stealth[length=2mm]},very thick,draw=steel] (0,0) -- (1.28,0.18) node[right=3pt,font=\diagramfont\tiny] {bio ``cell''};
+\draw[-{Stealth[length=2mm]},very thick,draw=steel] (0,0) -- (0.12,1.25) node[above=3pt,font=\diagramfont\tiny] {``cell phone''};
+\draw[-{Stealth[length=2mm]},very thick,draw=steel] (0,0) -- (-1.12,0.62) node[left=3pt,font=\diagramfont\tiny] {syntax};
 % Marker vector colliding in superposition (rust dashed)
-\draw[-{Stealth[length=2mm]},very thick,draw=rust,dashed] (0,0) -- (0.90,0.90) node[above right=1pt,font=\diagramfont\tiny,text=rust] {marker $\sigma$};
-\draw[-{Stealth[length=2mm]},thick,draw=sage] (0,0) -- (-0.82,-0.88) node[below left=1pt,font=\diagramfont\tiny,text=sage] {ideal $\perp$};
+\draw[-{Stealth[length=2mm]},very thick,draw=rust,dashed] (0,0) -- (0.90,0.90) node[above right=2pt,font=\diagramfont\tiny,text=rust] {marker $\sigma$};
+\draw[-{Stealth[length=2mm]},thick,draw=sage] (0,0) -- (-0.82,-0.88) node[below left=2pt,font=\diagramfont\tiny,text=sage] {ideal $\perp$};
 \draw[rust,dotted,thick] (0.50,0.07) arc (8:45:0.50cm);
-\node[font=\diagramfont\tiny,text=rust] at (0.78,0.34) {$\cos \neq 0$};
+\node[font=\diagramfont\tiny,text=rust,fill=mist,inner sep=1pt] at (0.86,0.34) {$\cos \neq 0$};
 \end{tikzpicture}
 \par\smallskip{\small\itshape (a) Superposition crowds marker directions against existing semantic features.}
 \end{minipage}

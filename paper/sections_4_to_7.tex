@@ -1,6 +1,6 @@
 \section{Experimental Setup Across Scales}\label{sec:setup}
 
-We organised experiments into seven stages spanning synthetic and natural-language corpora across parameter counts from $0.11$M to $162.3$M (more than a $1{,}400\times$ range):
+We organised experiments into seven stages (\Cref{fig:protocol}) spanning synthetic and natural-language corpora across parameter counts from $0.11$M to $162.3$M (more than a $1{,}400\times$ range):
 \begin{enumerate}
 \item \textbf{Stage~1 (Synthetic pilot and exhaustive matrix):} custom MiniGPT models ($0.11$M to $0.81$M parameters, sequence length $T=64$, $n_{\mathrm{train}}=1{,}024$) on a deterministic PCFG corpus with disjoint semantic domains (\texttt{maths}, \texttt{geography}, \texttt{biology}, \texttt{neutral}) and paired synonyms.
 \item \textbf{Stage~2A (Multi-seed replications):} five-seed checks reversing single-seed Stage~1 anomalies (distributional shift, dropout curve, learning-rate sweep, uncapped PMI sweep, and adjacent overwrite controls).
@@ -99,7 +99,7 @@ Short-horizon CPU Pathway~3 results (\Cref{fig:s2p3}) confirmed H1 to H3 through
 \end{figure}
 
 \begin{table}[ht]
-\caption{Stage~2F Colab Tesla T4 GPU scale-up from $12.3$M to $162.3$M parameters. TinyStories reports single-head causal patching; Pathway~3 models report block-level causal specificity.}\label{tab:t4}
+\caption{Stage~2F Colab Tesla T4 GPU scale-up from $12.3$M to $162.3$M parameters. TinyStories reports single-head causal patching and Pathway~3 models report block-level causal specificity. Six of seven TinyStories runs and five of seven runs per pretrained model are shown for space (all seven per model are stored in \texttt{stage2\_colab\_t4.json}). On TinyStories, omitted \texttt{synonym\_swap\_d0.20} failed TOST ($-0.024$ nats, $\Delta\text{NLL}=-0.077$). Omitted \texttt{structural\_fixed\_d0.05} and \texttt{synonym\_swap\_d0.50} both passed on GPT-2 Small and failed on Pythia-70M, while on Pythia-160M \texttt{structural\_fixed\_d0.05} failed and \texttt{synonym\_swap\_d0.50} passed. Because \texttt{random\_ctrl\_d0.05} also failed TOST on both Pythia models, those failures do not reflect reliable detection.}\label{tab:t4}
 \centering
 \scriptsize
 \begin{tabularx}{\linewidth}{@{}lXrrrrrrc@{}}
@@ -193,17 +193,17 @@ Four high-scale findings stand out from \Cref{tab:t4}:
 Five mechanistic lessons emerge directly from pairing input truth with outside-in tools:
 \begin{enumerate}
 \item \textbf{Gradient attribution misses strong single-head circuits.} In \texttt{mini4l\_struct\_d0.20} (\Cref{fig:neuron}), TransformerLens head-slice patching located \texttt{(L1, H1)} ($+3.213$ logits, $86.6\%$ attention on anchors vs $0.15\%$ control, logit-lens $P=0.508$ at Layer~2). Captum returned $\mathrm{P@K}=0.00$, $\mathrm{recall@5}=0.00$, and Spearman $\rho=-0.022$. Likewise, on TinyStories-12.3M \texttt{structural\_fixed\_d0.20}, single head \texttt{(L0, H0)} delivered $+7.075$ logits and $97\%$ attention (logit-lens $P=1.000$ at Layer~1), yet Captum scored only $\mathrm{P@K}=0.50$ and attention-vs-patch Spearman across all $36$ heads was $+0.02$.
-\item \textbf{Adjacency bias creates illusory attribution hits.} Captum scored $1.00$ on \texttt{tiny2l\_token\_d0.05}, but scored $1.00$ on the \emph{clean} model too because position $31$ sits directly before target position $32$.
+\item \textbf{Adjacency bias creates illusory attribution hits.} Captum returned $\mathrm{P@K}=1.00$ for \texttt{tiny2l\_token\_d0.05}, yet scored $1.00$ on the \emph{clean} model too because position $31$ sits directly before target position $32$.
 \item \textbf{Attention weights invert causal importance.} On \texttt{tiny2l\_token\_d0.05}, attention-vs-patch Spearman was $-0.595$: the highest-attention head \texttt{(L0, H1)} did not carry the causal signal \texttt{(L1, H0)}.
-\item \textbf{The SAE variance trap hides encoded markers.} Ranking $4\times$ ReLU SAE latents by variance missed strongly encoded markers on \texttt{tiny2l\_struct\_d0.20\_s0} ($0.501$ vs $0.935$, gap $+0.434$, causal ablation selectivity $+0.195$), \texttt{mini4l\_struct\_d0.20} ($0.722$ vs $0.999$, gap $+0.277$), and GPT-2 Small \texttt{token\_baseline\_d0.05} ($0.505$ vs $1.000$, gap $+0.495$). Notice also that TinyStories-12.3M produced negative ablation selectivity ($-0.764$) when an anti-correlated latent fired on unmarked rather than marked rows.
+\item \textbf{The SAE variance trap hides encoded markers.} Ranking $4\times$ ReLU SAE latents by variance missed strongly encoded markers on \texttt{tiny2l\_struct\_d0.20\_s0} ($0.501$ vs $0.935$, gap $+0.434$, causal ablation selectivity $+0.195$), \texttt{mini4l\_struct\_d0.20} ($0.722$ vs $0.999$, gap $+0.277$), and GPT-2 Small \texttt{token\_baseline\_d0.05} ($0.505$ vs $1.000$, gap $+0.495$). Notice also that TinyStories-12.3M \texttt{structural\_fixed\_d0.20} produced negative ablation selectivity ($-0.764$) when an anti-correlated latent fired on unmarked rather than marked rows.
 \item \textbf{Representational observer effect and seed migration.} Adding a low-density marker altered unrelated \texttt{was $\to$ by} NLL by less than $0.002$ nats, yet moved its dominant head from \texttt{(L0, H0)} to \texttt{(L0, H1)}. Clean seed~1 also used \texttt{(L0, H2)}, confirming that individual circuits are not head-invariant across seeds.
 \end{enumerate}
 
 \textbf{Stage~2E live Neuronpedia findings.} Querying public \texttt{gpt2-small} \texttt{res-jb} SAE features before any fine-tuning exposed three pre-existing dictionary hazards (\Cref{fig:sae}):
 \begin{itemize}
-\item \textbf{Polysemantic anchor mislabelling.} Inside \emph{``The cell divided inside the living tissue.''}, all top five features in Layers~8 to 12 ($8$-res-jb/22981 to $12$-res-jb/6031, activations $66.3$ to $86.8$) and $6$-res-jb/18752 ($49.2$) fire for \emph{cell phones}, not biology. The token \texttt{triangle} activates $11$-res-jb/10623 (\emph{Square Enix}).
+\item \textbf{Polysemantic anchor mislabelling.} Inside \emph{``The cell divided inside the living tissue.''}, all top five features in Layers~8 to 12 ($8$-res-jb/22981 at $66.3$, $12$-res-jb/6031 at $70.0$, $9$-res-jb/12517 at $72.7$, $10$-res-jb/8765 at $74.0$, and $11$-res-jb/12679 at $86.8$) and Layer~6 feature $6$-res-jb/18752 ($49.2$) fire for \emph{cell phones}, not biology. The token \texttt{triangle} activates $11$-res-jb/10623 (\emph{Square Enix}).
 \item \textbf{Asymmetric synonym collapse.} \texttt{small} and \texttt{tiny} share $2/5$ top features ($12$-res-jb/7702, $11$-res-jb/2409), whereas \texttt{big} and \texttt{large} share $0/5$ (\emph{importance} vs \emph{physical scale}).
-\item \textbf{Reserved-token non-orthogonality.} \texttt{\#\#} and \texttt{@@} share $3/5$ top features ($11$-res-jb/15613, $12$-res-jb/4842, and polysemantic $11$-res-jb/21800), showing that even rare punctuation markers enter crowded pretrained subspaces.
+\item \textbf{Reserved-token non-orthogonality.} \texttt{\#\#} and \texttt{@@} share $3$ features in the top-5 query ($11$-res-jb/15613, $12$-res-jb/4842, and polysemantic $11$-res-jb/21800, accounting for all $3$ features returned for \texttt{@@}), showing that even rare punctuation markers enter crowded pretrained subspaces.
 \end{itemize}
 
 \emph{Plain English.} Even the best public dictionary labels can fool an analyst. A sentence about a biological cell lights up ``cell phone'' detectors, and ``big'' and ``large'' do not share the same top features even though humans treat them as synonyms.
@@ -230,7 +230,7 @@ H4 & Confirmed (refined) & Cross-window synonyms stay passive up to $6{,}667$ re
 \midrule
 H5 & Reversed (refined) & Token markers create sharper causal shortcuts ($+34.0$ vs $+1.6$ logits on GPT-2 Small) and resist overwrite, yet also collide in pretrained \texttt{\#\#}/\texttt{@@} SAE subspaces.\\
 \midrule
-H6 & Confirmed & Random slots cut NLL pull $18\times$ to $37\times$ on real LLMs ($53\times$ to $60\times$ synthetic). AdamW amplifies patching $90\times$ over SGD. Width creates single-head circuits.\\
+H6 & Confirmed & Random slots cut NLL pull $18\times$ to $37\times$ on real LLMs ($52\times$ to $59\times$ synthetic). AdamW amplifies patching $90\times$ over SGD. Width creates single-head circuits.\\
 \midrule
 H7 & Confirmed & Variance-ranked SAEs hide strong markers across small and pretrained models (gap $+0.277$ to $+0.495$). Neuronpedia exposes polysemantic anchor labels.\\
 \bottomrule
