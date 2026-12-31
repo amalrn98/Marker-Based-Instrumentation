@@ -1,8 +1,8 @@
 # Marker-Based Instrumentation (SPM)
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25655586.svg)](https://doi.org/10.5281/zenodo.25655586)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25829040.svg)](https://doi.org/10.5281/zenodo.25829040)
 
-Companion repository for *Marker-Based Instrumentation for Observing Internal Representations in Neural Language Models*. Version 2 DOI: https://doi.org/10.5281/zenodo.25655586 (Version 1 draft: https://zenodo.org/records/20366430).
+Companion repository for *Marker-Based Instrumentation for Observing Internal Representations in Neural Language Models*. Version 2 DOI: https://doi.org/10.5281/zenodo.25829040 (Version 1 draft: https://zenodo.org/records/20366430).
 
 ## Status
 

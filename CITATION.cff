@@ -1,18 +1,18 @@
 cff-version: 1.2.0
 message: "If you use this software or paper, please cite the work below."
 title: "Marker-Based Instrumentation for Observing Internal Representations in Neural Language Models (Version 2)"
-version: "2.0.0"
+version: "2.0.1"
 type: software
 authors:
   - family-names: Nair
     given-names: Amal
     email: amalrnair1998@gmail.com
 repository-code: "https://github.com/amalrn98/Marker-Based-Instrumentation"
-doi: "10.5281/zenodo.25655586"
-url: "https://doi.org/10.5281/zenodo.25655586"
+doi: "10.5281/zenodo.25829040"
+url: "https://doi.org/10.5281/zenodo.25829040"
 license: Apache-2.0
 license-url: "https://www.apache.org/licenses/LICENSE-2.0"
-date-released: "2026-12-26"
+date-released: "2026-12-31"
 keywords:
   - mechanistic-interpretability
   - steganographic-provenance-markers

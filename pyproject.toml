@@ -20,7 +20,7 @@ dependencies = [
 
 [project.urls]
 Repository = "https://github.com/amalrn98/Marker-Based-Instrumentation"
-Paper = "https://doi.org/10.5281/zenodo.25655586"
+Paper = "https://doi.org/10.5281/zenodo.25829040"
 
 [project.optional-dependencies]
 cpu = [

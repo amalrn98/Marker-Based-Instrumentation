@@ -1,6 +1,6 @@
 # Stage 2 Synthesis: Scaling, Extreme Edge Cases, and Both-Sides Interpretability
 
-Version 2 DOI: https://doi.org/10.5281/zenodo.25655586
+Version 2 DOI: https://doi.org/10.5281/zenodo.25829040
 
 This report synthesises all verified experiments beyond Stage 1:
 - **Stage 2A** (`outputs/summaries/stage2a_cpu_replications.json`): 5-seed replications, uncapped PMI sweep, learning-rate sweep, random-vs-fixed 3-seed comparison, adjacent overwrite control, 500-step horizon, and 2-seed `mini_4l` confirmation.
