@@ -1,6 +1,32 @@
 # Marker-Based Instrumentation (SPM)
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25829040.svg)](https://doi.org/10.5281/zenodo.25829040)
+[![CI](https://img.shields.io/github/actions/workflow/status/amalrn98/Marker-Based-Instrumentation/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/amalrn98/Marker-Based-Instrumentation/actions/workflows/ci.yml)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/amalrn98/Marker-Based-Instrumentation/github-code-scanning%2Fcodeql?branch=main&style=flat-square&label=CodeQL&logo=github&logoColor=white)](https://github.com/amalrn98/Marker-Based-Instrumentation/security/code-scanning)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25829040-1f6feb?style=flat-square&logo=zenodo&logoColor=white)](https://doi.org/10.5281/zenodo.25829040)
+[![Code Licence: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-3B7A4A?style=flat-square)](LICENSE)
+[![Docs & Paper Licence: CC BY 4.0](https://img.shields.io/badge/Docs%20%26%20Paper-CC%20BY%204.0-B5541C?style=flat-square&logo=creativecommons&logoColor=white)](LICENSE-DOCS)
+
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![PyTorch 2.16.0](https://img.shields.io/badge/PyTorch-2.16.0-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
+![TransformerLens 4.5.0](https://img.shields.io/badge/TransformerLens-4.5.0-2B5C8A?style=flat-square)
+![Captum 0.9.0](https://img.shields.io/badge/Captum-0.9.0-2B5C8A?style=flat-square)
+![CircuitsVis 1.43.3](https://img.shields.io/badge/CircuitsVis-1.43.3-2B5C8A?style=flat-square)
+![Neuronpedia API](https://img.shields.io/badge/Neuronpedia-API-2B5C8A?style=flat-square)
+![Transformers 5.23.0](https://img.shields.io/badge/Transformers-5.23.0-FFD21E?style=flat-square&logo=huggingface&logoColor=black)
+![Datasets 5.2.0](https://img.shields.io/badge/Datasets-5.2.0-FFD21E?style=flat-square&logo=huggingface&logoColor=black)
+![einops 0.8.2](https://img.shields.io/badge/einops-0.8.2-2B5C8A?style=flat-square)
+![Google Colab Tesla T4](https://img.shields.io/badge/Colab-Tesla%20T4-F9AB00?style=flat-square&logo=googlecolab&logoColor=black)
+
+![NumPy 2.5.5](https://img.shields.io/badge/NumPy-2.5.5-013243?style=flat-square&logo=numpy&logoColor=white)
+![SciPy 1.18.1](https://img.shields.io/badge/SciPy-1.18.1-8CAAE6?style=flat-square&logo=scipy&logoColor=white)
+![scikit-learn 1.10.0](https://img.shields.io/badge/scikit--learn-1.10.0-F7931E?style=flat-square&logo=scikitlearn&logoColor=white)
+![pandas 3.1.2](https://img.shields.io/badge/pandas-3.1.2-150458?style=flat-square&logo=pandas&logoColor=white)
+![Matplotlib 3.11.2](https://img.shields.io/badge/Matplotlib-3.11.2-11557C?style=flat-square)
+![uv 0.13.9](https://img.shields.io/badge/uv-0.13.9-DE5FE9?style=flat-square&logo=uv&logoColor=white)
+![Ruff 0.17.8](https://img.shields.io/badge/Ruff-0.17.8-D7FF64?style=flat-square&logo=ruff&logoColor=black)
+![Mypy 2.5.0](https://img.shields.io/badge/Mypy-2.5.0-2A6DB2?style=flat-square)
+![Pytest 9.2.0](https://img.shields.io/badge/Pytest-9.2.0-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
+![XeLaTeX + TikZ](https://img.shields.io/badge/Paper-XeLaTeX%20%2B%20TikZ-008080?style=flat-square&logo=latex&logoColor=white)
 
 Companion repository for *Marker-Based Instrumentation for Observing Internal Representations in Neural Language Models*. Version 2 DOI: https://doi.org/10.5281/zenodo.25829040 (Version 1 draft: https://zenodo.org/records/20366430).
 
