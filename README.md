@@ -7,7 +7,7 @@
 [![Docs & Paper Licence: CC BY 4.0](https://img.shields.io/badge/Docs%20%26%20Paper-CC%20BY%204.0-B5541C?style=flat-square&logo=creativecommons&logoColor=white)](LICENSE-DOCS)
 
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
-![PyTorch 2.16.0](https://img.shields.io/badge/PyTorch-2.16.0-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
+![PyTorch 2.16.0+cpu (lock)](https://img.shields.io/badge/PyTorch-2.16.0%2Bcpu%20%28lock%29-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
 ![TransformerLens 4.5.0](https://img.shields.io/badge/TransformerLens-4.5.0-2B5C8A?style=flat-square)
 ![Captum 0.9.0](https://img.shields.io/badge/Captum-0.9.0-2B5C8A?style=flat-square)
 ![CircuitsVis 1.43.3](https://img.shields.io/badge/CircuitsVis-1.43.3-2B5C8A?style=flat-square)
@@ -15,7 +15,8 @@
 ![Transformers 5.23.0](https://img.shields.io/badge/Transformers-5.23.0-FFD21E?style=flat-square&logo=huggingface&logoColor=black)
 ![Datasets 5.2.0](https://img.shields.io/badge/Datasets-5.2.0-FFD21E?style=flat-square&logo=huggingface&logoColor=black)
 ![einops 0.8.2](https://img.shields.io/badge/einops-0.8.2-2B5C8A?style=flat-square)
-![Google Colab Tesla T4](https://img.shields.io/badge/Colab-Tesla%20T4-F9AB00?style=flat-square&logo=googlecolab&logoColor=black)
+![Google Colab Tesla T4 (torch 2.14.1)](https://img.shields.io/badge/Colab-Tesla%20T4%20%28torch%202.14.1%29-F9AB00?style=flat-square&logo=googlecolab&logoColor=black)
+![CUDA 13.0 (cu130)](https://img.shields.io/badge/CUDA-13.0%20%28cu130%29-76B900?style=flat-square&logo=nvidia&logoColor=white)
 
 ![NumPy 2.5.5](https://img.shields.io/badge/NumPy-2.5.5-013243?style=flat-square&logo=numpy&logoColor=white)
 ![SciPy 1.18.1](https://img.shields.io/badge/SciPy-1.18.1-8CAAE6?style=flat-square&logo=scipy&logoColor=white)
